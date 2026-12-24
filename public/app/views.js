@@ -181,10 +181,10 @@ function renderStratagems(phase) {
   const player = state.turno === 'tu_turno' ? 'tu' : 'rival';
   return `
     <section class="view stratagem-view">
-      <header class="view-header"><div><p class="eyebrow">Estratagemas · ${label}</p><h1>Estratagemas</h1></div><span class="citation">15.01</span></header>
+      <header class="view-header compact-header"><div><p class="eyebrow">Estratagemas · ${label}</p><h1>Estratagemas</h1></div><span class="citation">15.01</span></header>
       ${canUndo() ? `<div class="dashboard-controls"><button class="undo-button" data-action="undo">↶ ${escapeHtml(getUndoLabel())}</button></div>` : ''}
-      <div class="filter-row" role="group" aria-label="Filtro de turno"><button class="filter-button active" data-strat-turn="all">Todas</button><button class="filter-button" data-strat-turn="tu_turno">Mi turno</button><button class="filter-button" data-strat-turn="turno_rival">Rival</button></div>
-      <div class="dashboard-controls"><label class="source-line" for="target-filter">Unidad objetivo (opcional)</label><input class="search-input" id="target-filter" data-strat-target placeholder="Nombre o identificador"></div>
+      <div class="filter-row segmented-control" role="group" aria-label="Filtro de turno"><button class="filter-button active" data-strat-turn="all">Todas</button><button class="filter-button" data-strat-turn="tu_turno">Mi turno</button><button class="filter-button" data-strat-turn="turno_rival">Rival</button></div>
+      <details class="target-filter"><summary>Filtrar por unidad objetivo</summary><label class="source-line" for="target-filter">Nombre o identificador</label><input class="search-input" id="target-filter" data-strat-target placeholder="Ej. Intercesores"></details>
       <div class="stratagem-list" data-strat-list data-phase="${phase}" data-player="${player}">${stratagems.map((stratagem) => renderStratagem(stratagem, phase)).join('')}</div>
     </section>
   `;
@@ -206,12 +206,18 @@ function renderStratagem(stratagem, phase) {
           : 'Solo puede usarse durante tu turno.'
         : '';
   const showFlavor = getMode() === 'estudio';
+  const status = reason || 'Disponible';
   return `
     <article class="stratagem-card ${reason ? 'ineligible' : ''} ${used ? 'used' : ''}" data-stratagem-id="${escapeAttr(stratagem.id)}" data-momento="${stratagem.momento.tipo}" data-cost="${stratagem.pm}" data-target="${escapeAttr(stratagem.blanco)}" data-used="${used}">
-      <div class="card-header"><h2>${escapeHtml(stratagem.nombre)}</h2><span class="pm-cost">${stratagem.pm} PM</span></div>
-      <div class="stratagem-meta"><span>${stratagem.momento.paso}</span><span class="citation">${stratagem.cita}</span></div>
-      <dl class="stratagem-copy"><dt>Cuándo</dt><dd>${escapeHtml(stratagem.cuando)}</dd><dt>Blanco</dt><dd>${escapeHtml(stratagem.blanco)}</dd><dt>Efecto</dt><dd>${escapeHtml(stratagem.efecto)}</dd>${stratagem.restricciones ? `<dt>Restricciones</dt><dd>${escapeHtml(stratagem.restricciones)}</dd>` : ''}</dl>
-      <div class="stratagem-actions"><span class="reason">${escapeHtml(reason)}</span><button class="primary-button" data-action="use-stratagem" data-id="${escapeAttr(stratagem.id)}" ${reason ? 'disabled' : ''}>USAR · −${stratagem.pm} PM</button></div>
+      <div class="stratagem-title-row"><div><h2>${escapeHtml(stratagem.nombre)}</h2><p class="stratagem-timing">${escapeHtml(stratagem.momento.paso)}</p></div><span class="pm-cost">${stratagem.pm} PM</span></div>
+      <div class="stratagem-status ${reason ? 'blocked' : 'ready'}">${escapeHtml(status)}</div>
+      <div class="stratagem-facts">
+        <section class="strat-fact"><h3>Cuándo</h3><p>${escapeHtml(stratagem.cuando)}</p></section>
+        <section class="strat-fact"><h3>Blanco</h3><p>${escapeHtml(stratagem.blanco)}</p></section>
+        <section class="strat-fact effect"><h3>Efecto</h3><p>${escapeHtml(stratagem.efecto)}</p></section>
+        ${stratagem.restricciones ? `<details class="stratagem-restrictions"><summary>Restricciones</summary><p>${escapeHtml(stratagem.restricciones)}</p></details>` : ''}
+      </div>
+      <div class="stratagem-actions"><span class="citation">${stratagem.cita}</span><button class="primary-button" data-action="use-stratagem" data-id="${escapeAttr(stratagem.id)}" ${reason ? 'disabled' : ''}>Usar · −${stratagem.pm} PM</button></div>
       ${showFlavor ? `<div class="flavor-text"><p class="source-line">${escapeHtml(stratagem.flavor)}</p></div>` : ''}
     </article>
   `;
@@ -225,14 +231,18 @@ function renderCheatSheet() {
 }
 
 function renderSearch() {
-  return `<section class="view search-view"><header class="view-header"><div><p class="eyebrow">Búsqueda global</p><h1>Buscar</h1></div></header><form class="search-form" data-search-form><input class="search-input" name="query" placeholder="Buscar área, cobertura, estratagema…" autocomplete="off" aria-label="Buscar en las reglas" /><button class="primary-button" type="submit">Buscar</button></form><div class="search-history">${getHistory()
+  const history = getHistory();
+  const suggestions = history.length
+    ? history
+    : ['cobertura', 'herir', 'salvación', 'acobardamiento', 'carga'];
+  return `<section class="view search-view"><header class="view-header compact-header"><div><p class="eyebrow">Búsqueda global</p><h1>Buscar</h1></div></header><form class="search-form" data-search-form><label class="sr-only" for="rules-search">Buscar en las reglas</label><input class="search-input" id="rules-search" name="query" placeholder="Cobertura, herir, estratagema…" autocomplete="off" /><button class="primary-button" type="submit">Buscar</button></form><div class="search-history" aria-label="${history.length ? 'Búsquedas recientes' : 'Búsquedas sugeridas'}"><span class="eyebrow">${history.length ? 'Recientes' : 'Sugeridas'}</span>${suggestions
     .map(
       (term) =>
         `<button class="chip" type="button" data-history="${escapeAttr(term)}">${escapeHtml(term)}</button>`,
     )
     .join(
       '',
-    )}</div><div class="search-groups" data-search-results><p class="empty-state">Escribe una duda para buscar en el texto literal.</p></div></section>`;
+    )}</div><div class="search-groups" data-search-results><p class="empty-state">Escribe una duda o toca una sugerencia para consultar el texto literal.</p></div></section>`;
 }
 
 function renderStudyIndex() {
@@ -325,7 +335,7 @@ function filterStratagems(root, turnFilter, targetFilter) {
       card.dataset.momento === turnFilter;
     const targetAlreadyUsed = targetFilter && targetWasUsed(targetFilter.trim(), phase);
     const used = card.dataset.used === 'true';
-    const reason = card.querySelector('.reason');
+    const reason = card.querySelector('.stratagem-status');
     const stratagem = getData().stratagems.estratagemas.find(
       (item) => item.id === card.dataset.stratagemId,
     );
@@ -353,7 +363,11 @@ function filterStratagems(root, turnFilter, targetFilter) {
     card.classList.toggle('used', used);
     const button = card.querySelector('[data-action="use-stratagem"]');
     if (button) button.disabled = shouldDim;
-    if (reason) reason.textContent = failures.join(' ');
+    if (reason) {
+      reason.textContent = failures.join(' ') || 'Disponible';
+      reason.classList.toggle('blocked', failures.length > 0);
+      reason.classList.toggle('ready', failures.length === 0);
+    }
   });
 }
 

@@ -56,12 +56,17 @@ function setupGlobalEvents() {
     announce(next === 'mesa' ? 'Modo Mesa activado' : 'Modo Estudio activado');
     render();
   });
-  document.getElementById('menu-button').addEventListener('click', () => {
-    const button = document.getElementById('menu-button');
-    const nav = document.getElementById('secondary-nav');
-    const expanded = button.getAttribute('aria-expanded') === 'true';
-    button.setAttribute('aria-expanded', String(!expanded));
-    nav.hidden = expanded;
+  const menuButton = document.getElementById('menu-button');
+  const secondaryNav = document.getElementById('secondary-nav');
+  menuButton.addEventListener('click', () => {
+    const expanded = menuButton.getAttribute('aria-expanded') === 'true';
+    menuButton.setAttribute('aria-expanded', String(!expanded));
+    secondaryNav.hidden = expanded;
+  });
+  secondaryNav.addEventListener('click', (event) => {
+    if (!event.target.closest('a')) return;
+    menuButton.setAttribute('aria-expanded', 'false');
+    secondaryNav.hidden = true;
   });
   document.addEventListener('keydown', (event) => {
     if (event.target.matches('input, textarea, select')) return;
