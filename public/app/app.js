@@ -30,6 +30,7 @@ const PHASE_NAMES = {
 
 const viewRoot = document.getElementById('view-root');
 const liveRegion = document.getElementById('live-region');
+const resetDialog = document.getElementById('reset-dialog');
 let currentRoute;
 let loaded = false;
 
@@ -110,6 +111,31 @@ function setupGlobalEvents() {
       navigate(`fase/${phases[Number(event.key) - 1]}`);
     }
   });
+  resetDialog.addEventListener('close', () => {
+    if (resetDialog.returnValue === 'confirm') {
+      reset();
+      announce('Marcador reiniciado');
+    }
+    resetDialog.returnValue = '';
+  });
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    let pressedOutside = false;
+    const outside = (event) => {
+      const rect = resetDialog.getBoundingClientRect();
+      return (
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
+      );
+    };
+    resetDialog.addEventListener('pointerdown', (event) => {
+      pressedOutside = outside(event);
+    });
+    resetDialog.addEventListener('pointerup', (event) => {
+      if (pressedOutside && outside(event)) resetDialog.close();
+    });
+  }
   onRouteChange((route) => {
     currentRoute = route;
     closeSheets();
@@ -207,15 +233,7 @@ function handleAction(action, button) {
     return;
   }
   if (action === 'reset-game') {
-    if (button.dataset.armed !== 'true') {
-      button.dataset.armed = 'true';
-      button.textContent = 'Confirmar reinicio';
-      button.classList.add('armed');
-      announce('Pulsa confirmar reinicio para borrar el marcador actual');
-      return;
-    }
-    reset();
-    announce('Marcador reiniciado');
+    resetDialog.showModal();
     return;
   }
   if (action === 'undo') {
@@ -288,6 +306,11 @@ function updateActivePhase(route) {
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
+  const searchLink = document.querySelector('.phase-tool-link');
+  const searchActive = route.name === 'buscar';
+  searchLink?.classList.toggle('active', searchActive);
+  if (searchActive) searchLink?.setAttribute('aria-current', 'page');
+  else searchLink?.removeAttribute('aria-current');
 }
 
 function updateHeader() {
@@ -310,7 +333,9 @@ function updateHeader() {
 }
 
 function applyMode() {
-  document.documentElement.classList.toggle('mode-study', getMode() === 'estudio');
+  const study = getMode() === 'estudio';
+  document.documentElement.classList.toggle('mode-study', study);
+  document.title = study ? '40k Reglas — Modo Estudio' : '40k Reglas — Modo Mesa';
 }
 
 function announce(message) {

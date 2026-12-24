@@ -96,6 +96,14 @@
     </div>
 
     <div id="sheet-root"></div>
+    <dialog id="reset-dialog" class="confirm-dialog" closedby="any" aria-labelledby="reset-title">
+      <h1 id="reset-title">¿Reiniciar marcador?</h1>
+      <p>Se borrarán la ronda, el turno, los PM, los PV y las estratagemas usadas.</p>
+      <form method="dialog" class="confirm-actions">
+        <button class="secondary-button" value="cancel" autofocus>Cancelar</button>
+        <button class="danger-button" value="confirm">Reiniciar</button>
+      </form>
+    </dialog>
     <div id="live-region" class="sr-only" aria-live="assertive"></div>
     <script type="module" src="./app/app.js"></script>
   </body>

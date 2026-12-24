@@ -36,6 +36,79 @@ a {
   text-decoration: none;
 }
 
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+a,
+code {
+  overflow-wrap: anywhere;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.confirm-dialog {
+  width: min(calc(100vw - 2rem), 24rem);
+  padding: 1rem;
+  border: 1px solid #74604b;
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  color: var(--color-dark);
+  box-shadow: var(--shadow-lg);
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.confirm-dialog h1 {
+  margin: 0;
+  color: var(--color-primary);
+  font-family: var(--font-family-condensed);
+  font-size: 1.3rem;
+  text-transform: uppercase;
+}
+
+.confirm-dialog p {
+  margin: 0.65rem 0 1rem;
+  color: var(--color-dark);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.danger-button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: #fff4d0;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
 .app-shell {
   min-height: 100vh;
   min-height: 100dvh;
@@ -1100,6 +1173,7 @@ input:focus-visible {
 
 .phase-link.active,
 .phase-link:focus-visible,
+.phase-tool-link.active,
 .phase-tool-link:focus-visible {
   background: #382724;
   color: var(--color-accent);
@@ -1721,13 +1795,6 @@ button.step-card:focus-visible {
   font-size: 0.72rem;
   font-weight: 800;
   text-transform: uppercase;
-}
-
-.reset-button.armed {
-  border-style: solid;
-  border-color: var(--color-accent);
-  background: #4a2b2c;
-  color: #fff4d0;
 }
 
 .segmented-control {
