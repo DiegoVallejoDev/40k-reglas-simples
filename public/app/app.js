@@ -198,8 +198,13 @@ function updateActivePhase(route) {
 function updateHeader() {
   const state = getState();
   document.getElementById('round-status').textContent = `R${state.ronda}`;
-  document.getElementById('turn-status').textContent =
-    state.turno === 'tu_turno' ? 'TU TURNO' : 'TURNO RIVAL';
+  document.getElementById('turn-status').textContent = state.turno === 'tu_turno' ? 'TÚ' : 'RIVAL';
+  document
+    .querySelector('.game-status')
+    ?.setAttribute(
+      'aria-label',
+      `Abrir marcador: ronda ${state.ronda}, ${state.turno === 'tu_turno' ? 'tu turno' : 'turno rival'}, ${state.pm.tu} puntos de mando y ${state.pv.tu} puntos de victoria`,
+    );
   document.getElementById('cp-status').textContent = state.pm.tu;
   document.getElementById('vp-status').textContent = state.pv.tu;
   const mode = getMode();
