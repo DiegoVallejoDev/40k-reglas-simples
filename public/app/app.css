@@ -76,7 +76,7 @@ a {
   filter: drop-shadow(0 2px 2px #000);
 }
 
-.marker-toggle,
+.game-status,
 .mode-toggle,
 .icon-button {
   min-width: 2.75rem;
@@ -87,20 +87,32 @@ a {
   color: var(--color-off-white);
 }
 
-.marker-toggle {
+.game-status {
+  display: inline-flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
   margin-left: auto;
-  padding: 0.25rem 0.55rem;
+  padding: 0.25rem 0.45rem;
+  overflow: hidden;
   color: var(--color-accent);
   font-family: var(--font-family-condensed);
-  font-size: 0.76rem;
+  font-size: clamp(0.62rem, 2.2vw, 0.76rem);
   font-weight: 900;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.marker-toggle[aria-expanded='true'] {
-  border-color: var(--color-accent);
-  background: #382a24;
+.game-status strong,
+.game-status span {
+  min-width: 0;
+}
+
+.game-status .marker-turn {
+  color: var(--color-off-white);
 }
 
 .header-actions {
@@ -1001,7 +1013,7 @@ input:focus-visible {
   left: 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   min-height: 4.65rem;
   padding-bottom: env(safe-area-inset-bottom);
   border-top: 3px solid var(--color-primary);
