@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
       name="description"
       content="Referencia rápida y citada para las reglas básicas españolas de Warhammer 40,000."
@@ -20,15 +20,12 @@
         <a class="brand" href="#/" aria-label="Ir a la referencia">
           <img src="./images/warhammer-logo.png" alt="Warhammer 40,000" />
         </a>
-        <button
-          id="marker-toggle"
-          class="marker-toggle"
-          type="button"
-          aria-expanded="false"
-          aria-controls="marker-strip"
-        >
-          Marcador
-        </button>
+        <a class="game-status" href="#/dashboard" aria-label="Abrir marcador de partida">
+          <span id="round-status">R1</span>
+          <span class="marker-turn" id="turn-status">TÚ</span>
+          <strong>PM <span id="cp-status">0</span></strong>
+          <strong>PV <span id="vp-status">0/0</span></strong>
+        </a>
         <div class="header-actions">
           <button id="mode-toggle" class="mode-toggle" type="button" aria-pressed="false">
             <span class="mode-toggle-icon" aria-hidden="true">☾</span>
@@ -47,13 +44,6 @@
         </div>
       </header>
 
-      <section id="marker-strip" class="marker-strip" aria-label="Marcador de partida" hidden>
-        <span>Ronda <strong id="round-status">R1</strong></span>
-        <span class="marker-turn" id="turn-status">TU TURNO</span>
-        <span>PM <strong id="cp-status">0</strong></span>
-        <span>PV <strong id="vp-status">0</strong></span>
-      </section>
-
       <nav id="secondary-nav" class="secondary-nav" aria-label="Vistas adicionales" hidden>
         <a href="#/dashboard">Marcador</a>
         <a href="#/chuleta">Chuleta</a>
@@ -61,10 +51,11 @@
         <a href="#/estudio">Índice de reglas</a>
         <a href="#/glosario">Glosario</a>
         <a href="./patrulla.html">Patrulla <small>10e</small></a>
+        <a href="#/roster">Mi ejército</a>
       </nav>
 
       <main id="main-content" class="main-content parchment-surface" tabindex="-1">
-        <div id="view-root" aria-live="polite"></div>
+        <div id="view-root"></div>
       </main>
 
       <nav class="phase-bar" aria-label="Fases de batalla">
@@ -101,13 +92,18 @@
         <a class="phase-tool-link" href="#/buscar" aria-label="Buscar"
           ><span aria-hidden="true">⌕</span><span>Buscar</span></a
         >
-        <a class="phase-tool-link" href="#/roster" aria-label="Mi ejército"
-          ><span aria-hidden="true">♙</span><span>Ejército</span></a
-        >
       </nav>
     </div>
 
     <div id="sheet-root"></div>
+    <dialog id="reset-dialog" class="confirm-dialog" closedby="any" aria-labelledby="reset-title">
+      <h1 id="reset-title">¿Reiniciar marcador?</h1>
+      <p>Se borrarán la ronda, el turno, los PM, los PV y las estratagemas usadas.</p>
+      <form method="dialog" class="confirm-actions">
+        <button class="secondary-button" value="cancel" autofocus>Cancelar</button>
+        <button class="danger-button" value="confirm">Reiniciar</button>
+      </form>
+    </dialog>
     <div id="live-region" class="sr-only" aria-live="assertive"></div>
     <script type="module" src="./app/app.js"></script>
   </body>

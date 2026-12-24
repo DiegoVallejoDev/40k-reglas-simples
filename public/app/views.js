@@ -51,32 +51,43 @@ function renderDashboard() {
   const state = getState();
   const phase = state.fase || 'mando';
   const phaseRule = getPhaseRule(phase) || getPhaseRule('mando');
+  const visibleSteps = phaseRule.pasos.filter((step) => isRenderable(step, getMode()));
   const warnings = state.unidades.filter(
     (unit) => unit.efectivos && unit.bajas >= Math.ceil(unit.efectivos / 2),
   );
   return `
     <section class="view dashboard-view">
-      <header class="view-header">
-        <div><p class="eyebrow">Modo Mesa · Marcador</p><h1>Marcador de partida</h1></div>
+      <header class="view-header compact-header">
+        <div><p class="eyebrow">Modo Mesa · Control</p><h1>Marcador</h1></div>
         <span class="citation">08.02 · 08.03</span>
       </header>
-      <div class="dashboard-grid">
-        <article class="dashboard-card"><p class="eyebrow">Ronda</p><div class="dashboard-value">R${state.ronda}</div><div class="dashboard-controls"><button class="secondary-button" data-action="end-turn">FIN TURNO</button></div></article>
-        <article class="dashboard-card"><p class="eyebrow">Puntos de mando</p><div class="dashboard-value">${state.pm.tu}</div><div class="dashboard-controls"><button class="number-button" data-action="add-pm">+1 PM</button>${canUndo() ? `<button class="undo-button" data-action="undo">↶ ${escapeHtml(getUndoLabel())}</button>` : ''}</div></article>
-        <article class="dashboard-card"><p class="eyebrow">PV · tú / rival</p><div class="dashboard-value">${state.pv.tu} / ${state.pv.rival}</div><div class="dashboard-controls"><button class="number-button" data-action="vp-up">+PV</button><button class="number-button" data-action="vp-down">−PV</button></div></article>
+      <div class="scoreboard" aria-label="Estado actual de la partida">
+        <div class="score-cell"><span>Ronda</span><strong>R${state.ronda}</strong></div>
+        <div class="score-cell"><span>Turno</span><strong>${state.turno === 'tu_turno' ? 'Tú' : 'Rival'}</strong></div>
+        <div class="score-cell"><span>PM</span><strong>${state.pm.tu}</strong></div>
+        <div class="score-cell"><span>PV</span><strong>${state.pv.tu} / ${state.pv.rival}</strong></div>
+      </div>
+      <div class="turn-actions">
+        <button class="primary-button" data-action="end-turn">Fin turno</button>
+        ${canUndo() ? `<button class="undo-button" data-action="undo">↶ ${escapeHtml(getUndoLabel())}</button>` : ''}
+      </div>
+      <div class="score-controls" aria-label="Ajustar puntos">
+        <div class="score-control"><div class="score-control-label"><span>PM</span><strong>${state.pm.tu}</strong></div><div class="score-stepper"><button type="button" data-action="pm-down" aria-label="Restar un punto de mando" ${state.pm.tu === 0 ? 'disabled' : ''}>−</button><button type="button" data-action="add-pm" aria-label="Añadir un punto de mando">+</button></div></div>
+        <div class="score-control"><div class="score-control-label"><span>PV tú</span><strong>${state.pv.tu}</strong></div><div class="score-stepper"><button type="button" data-action="vp-tu-down" aria-label="Restar un punto de victoria propio" ${state.pv.tu === 0 ? 'disabled' : ''}>−</button><button type="button" data-action="vp-tu-up" aria-label="Añadir un punto de victoria propio">+</button></div></div>
+        <div class="score-control"><div class="score-control-label"><span>PV rival</span><strong>${state.pv.rival}</strong></div><div class="score-stepper"><button type="button" data-action="vp-rival-down" aria-label="Restar un punto de victoria rival" ${state.pv.rival === 0 ? 'disabled' : ''}>−</button><button type="button" data-action="vp-rival-up" aria-label="Añadir un punto de victoria rival">+</button></div></div>
       </div>
       <article class="dashboard-card current-phase-card">
-        <div class="card-header"><div><p class="eyebrow">Fase actual</p><h2>${escapeHtml(PHASE_LABELS[phase])}</h2></div><a class="primary-button" href="#/fase/${phase}">ABRIR FASE</a></div>
-        <div class="active-steps">${phaseRule.pasos
-          .filter((step) => isRenderable(step, getMode()))
+        <div class="card-header"><div><p class="eyebrow">Fase actual</p><h2>${escapeHtml(PHASE_LABELS[phase])}</h2></div><a class="primary-button" href="#/fase/${phase}">Abrir fase</a></div>
+        <ol class="active-steps">${visibleSteps
           .map(
             (step) =>
-              `<div class="active-step ${step.id === state.paso ? 'active' : ''}"><span class="phase-number">${escapeHtml(step.id.split('.').at(-1))}</span><span>${escapeHtml(displayLabel(step))}</span><span class="citation">${escapeHtml(step.cita)}</span></div>`,
+              `<li class="active-step ${step.id === state.paso ? 'active' : ''}"><span class="phase-number">${escapeHtml(step.id.split('.').at(-1))}</span><span>${escapeHtml(displayLabel(step))}</span><span class="citation">${escapeHtml(step.cita)}</span></li>`,
           )
-          .join('')}</div>
+          .join('')}</ol>
       </article>
-      ${warnings.length && state.turno === 'tu_turno' ? `<article class="dashboard-card warning-card" style="margin-top:.7rem"><h2>Acobardamiento pendiente</h2><p>Estas unidades están a mitad de efectivos o por debajo: ${warnings.map((unit) => escapeHtml(unit.nombre)).join(', ')}.</p><span class="citation">08.03</span></article>` : ''}
-      <article class="dashboard-card" style="margin-top:.7rem"><h2>Consulta rápida</h2><p class="muted">Elige una fase en la barra inferior. Las reglas, tablas y referencias se cargan desde los datos citados.</p><div class="dashboard-controls"><a class="primary-button" href="#/fase/${phase}">Ir a ${escapeHtml(PHASE_LABELS[phase])}</a><a class="secondary-button" href="#/estratagemas/${phase}">Estratagemas</a></div></article>
+      ${warnings.length && state.turno === 'tu_turno' ? `<article class="dashboard-card warning-card"><h2>Acobardamiento pendiente</h2><p>Estas unidades están a mitad de efectivos o por debajo: ${warnings.map((unit) => escapeHtml(unit.nombre)).join(', ')}.</p><span class="citation">08.03</span></article>` : ''}
+      <nav class="quick-links" aria-label="Consultas frecuentes"><a href="#/chuleta">Chuleta</a><a href="#/buscar">Buscar regla</a><a href="#/estratagemas/${phase}">Estratagemas</a></nav>
+      <button class="reset-button" type="button" data-action="reset-game">Reiniciar marcador</button>
     </section>
   `;
 }
@@ -84,25 +95,37 @@ function renderDashboard() {
 function renderPhase(phase) {
   const label = PHASE_LABELS[phase] || PHASE_LABELS.mando;
   const rule = getPhaseRule(phase) || getPhaseRule('mando');
+  const state = getState();
+  const visibleSteps = rule.pasos.filter((step) => isRenderable(step, getMode()));
+  const activeStep = visibleSteps.find((step) => step.id === state.paso) || visibleSteps[0];
+  const finalStep = visibleSteps.at(-1);
+  const isFinalStep = activeStep?.id === finalStep?.id;
+  const advanceLabel = isFinalStep
+    ? phase === 'combate'
+      ? 'Abrir marcador'
+      : 'Siguiente fase'
+    : 'Siguiente paso';
   const chips = getData().abilities.habilidades.filter(
     (ability) => ability.fase.includes(phase) || ability.fase.includes('cualquiera'),
   );
   const tables = (PHASE_TABLES[phase] || []).map(getTable).filter(Boolean);
   return `
     <section class="view phase-view" data-current-phase="${phase}">
-      <header class="view-header">
-        <div class="phase-heading"><img class="phase-icon" src="./svg/${escapeAttr(phase)}.svg" alt="" /><div><p class="eyebrow">Fase de ${label} · Modo Mesa</p><h1>${label}</h1></div></div>
-        <button class="primary-button" data-action="open-stratagems" data-phase="${phase}">Estratagemas</button>
+      <header class="view-header phase-header">
+        <div class="phase-heading"><img class="phase-icon" src="./svg/${escapeAttr(phase)}.svg" alt="" /><div><p class="eyebrow">Fase ${escapeHtml(label)}</p><h1>${label}</h1></div></div>
+        <span class="citation">${escapeHtml(rule.cita)} · pág. ${escapeHtml(rule.pagina)}</span>
       </header>
-      ${renderFormulas(phase)}
-      <div class="phase-grid">
-        ${rule.pasos
-          .filter((step) => isRenderable(step, getMode()))
-          .map(renderStep)
-          .join('')}
+      <p class="phase-brief">${escapeHtml(rule.texto)}</p>
+      <div class="phase-command-bar">
+        <div class="current-step-label"><span>Paso activo</span><strong>${escapeHtml(displayLabel(activeStep))}</strong></div>
+        <div class="phase-actions"><button class="primary-button" data-action="advance-step" data-phase="${phase}">${advanceLabel}</button><button class="secondary-button" data-action="open-stratagems" data-phase="${phase}">Estratagemas</button></div>
       </div>
+      ${renderFormulas(phase)}
+      <ol class="phase-steps">
+        ${visibleSteps.map((step) => renderStep(step, state.paso)).join('')}
+      </ol>
       ${tables.length ? `<section class="table-grid phase-tables"><h2>Chuleta de fase</h2>${tables.map(renderTable).join('')}</section>` : ''}
-      <section class="phase-tools"><strong>En esta fase:</strong>${chips.map((ability) => `<button type="button" class="chip" data-ref="${escapeAttr(ability.id)}">${escapeHtml(displayLabel(ability))}</button>`).join('')}</section>
+      <section class="phase-tools"><strong>Claves de la fase</strong>${chips.map((ability) => `<button type="button" class="chip" data-ref="${escapeAttr(ability.id)}">${escapeHtml(displayLabel(ability))}</button>`).join('')}</section>
     </section>
   `;
 }
@@ -114,12 +137,12 @@ function renderFormulas(phase) {
     <section class="formula-summary" data-phase="${escapeAttr(phase)}" aria-labelledby="formula-summary-title">
       <div class="formula-summary-header">
         <div>
-          <p class="eyebrow">Consulta rápida</p>
-          <h2 id="formula-summary-title">Fórmulas rápidas</h2>
+          <p class="eyebrow">Secuencia y cálculos</p>
+          <h2 id="formula-summary-title">Consulta rápida</h2>
         </div>
         <p class="formula-sequence">${escapeHtml(formulas.resumen)}</p>
       </div>
-      <div class="formula-grid">
+      <div class="formula-list">
         ${formulas.formulas.map(renderFormula).join('')}
       </div>
     </section>
@@ -127,7 +150,7 @@ function renderFormulas(phase) {
 }
 
 function renderFormula(formula) {
-  const references = (formula.ver_tambien || [])
+  const references = (getMode() === 'estudio' ? formula.ver_tambien || [] : [])
     .map((ref) => {
       const node = getNode(ref);
       if (!node) return '';
@@ -146,8 +169,13 @@ function renderFormula(formula) {
   `;
 }
 
-function renderStep(step) {
-  return `<article class="step-card"><div class="step-card-header"><h2>${escapeHtml(displayLabel(step))}</h2><span class="citation">${escapeHtml(step.cita)}</span></div><p>${escapeHtml(step.texto)}</p></article>`;
+function renderStep(step, currentStep) {
+  const active = step.id === currentStep;
+  return `<li class="step-item ${active ? 'active' : ''}"><button class="step-card" type="button" data-action="select-step" data-step="${escapeAttr(step.id)}" aria-pressed="${active}"><span class="step-index">${escapeHtml(step.id.split('.').at(-1))}</span><span class="step-copy"><strong>${escapeHtml(displayLabel(step))}</strong><span>${escapeHtml(step.texto)}</span></span><span class="citation">${escapeHtml(step.cita)}</span></button></li>`;
+}
+
+function renderStudyStep(step) {
+  return `<article class="step-card study-step-card"><div class="step-card-header"><h2>${escapeHtml(displayLabel(step))}</h2><span class="citation">${escapeHtml(step.cita)}</span></div><p>${escapeHtml(step.texto)}</p></article>`;
 }
 
 function renderTable(table) {
@@ -155,7 +183,7 @@ function renderTable(table) {
   const columns = Object.entries(table.columnas || {}).filter(([key]) =>
     rows.some((row) => key in row),
   );
-  return `<article class="table-card"><div class="card-header"><h3>${escapeHtml(table.nombre)}</h3><span class="citation">${escapeHtml(table.cita)}</span></div>${rows.length ? `<table><thead><tr>${columns.map(([, label]) => `<th>${escapeHtml(label)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${columns.map(([key]) => `<td>${escapeHtml(row[key])}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}${table.nota ? `<p class="source-line">${escapeHtml(table.nota)}</p>` : ''}</article>`;
+  return `<article class="table-card"><div class="card-header"><h3>${escapeHtml(table.nombre)}</h3><span class="citation">${escapeHtml(table.cita)}</span></div>${rows.length ? `<div class="table-scroll" tabindex="0" role="region" aria-label="${escapeAttr(table.nombre)}"><table><thead><tr>${columns.map(([, label]) => `<th scope="col">${escapeHtml(label)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${columns.map(([key]) => `<td>${escapeHtml(row[key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}${table.nota ? `<p class="source-line">${escapeHtml(table.nota)}</p>` : ''}</article>`;
 }
 
 function renderStratagems(phase) {
@@ -167,10 +195,10 @@ function renderStratagems(phase) {
   const player = state.turno === 'tu_turno' ? 'tu' : 'rival';
   return `
     <section class="view stratagem-view">
-      <header class="view-header"><div><p class="eyebrow">Estratagemas · ${label}</p><h1>Estratagemas</h1></div><span class="citation">15.01</span></header>
+      <header class="view-header compact-header"><div><p class="eyebrow">Estratagemas · ${label}</p><h1>Estratagemas</h1></div><span class="citation">15.01</span></header>
       ${canUndo() ? `<div class="dashboard-controls"><button class="undo-button" data-action="undo">↶ ${escapeHtml(getUndoLabel())}</button></div>` : ''}
-      <div class="filter-row" role="group" aria-label="Filtro de turno"><button class="filter-button active" data-strat-turn="all">Todas</button><button class="filter-button" data-strat-turn="tu_turno">Mi turno</button><button class="filter-button" data-strat-turn="turno_rival">Rival</button></div>
-      <div class="dashboard-controls"><label class="source-line" for="target-filter">Unidad objetivo (opcional)</label><input class="search-input" id="target-filter" data-strat-target placeholder="Nombre o identificador"></div>
+      <div class="filter-row segmented-control" role="group" aria-label="Filtro de turno"><button class="filter-button active" data-strat-turn="all">Todas</button><button class="filter-button" data-strat-turn="tu_turno">Mi turno</button><button class="filter-button" data-strat-turn="turno_rival">Rival</button></div>
+      <details class="target-filter"><summary>Filtrar por unidad objetivo</summary><label class="source-line" for="target-filter">Nombre o identificador</label><input class="search-input" id="target-filter" data-strat-target placeholder="Ej. Intercesores"></details>
       <div class="stratagem-list" data-strat-list data-phase="${phase}" data-player="${player}">${stratagems.map((stratagem) => renderStratagem(stratagem, phase)).join('')}</div>
     </section>
   `;
@@ -192,12 +220,18 @@ function renderStratagem(stratagem, phase) {
           : 'Solo puede usarse durante tu turno.'
         : '';
   const showFlavor = getMode() === 'estudio';
+  const status = reason || 'Disponible';
   return `
     <article class="stratagem-card ${reason ? 'ineligible' : ''} ${used ? 'used' : ''}" data-stratagem-id="${escapeAttr(stratagem.id)}" data-momento="${stratagem.momento.tipo}" data-cost="${stratagem.pm}" data-target="${escapeAttr(stratagem.blanco)}" data-used="${used}">
-      <div class="card-header"><h2>${escapeHtml(stratagem.nombre)}</h2><span class="pm-cost">${stratagem.pm} PM</span></div>
-      <div class="stratagem-meta"><span>${stratagem.momento.paso}</span><span class="citation">${stratagem.cita}</span></div>
-      <dl class="stratagem-copy"><dt>Cuándo</dt><dd>${escapeHtml(stratagem.cuando)}</dd><dt>Blanco</dt><dd>${escapeHtml(stratagem.blanco)}</dd><dt>Efecto</dt><dd>${escapeHtml(stratagem.efecto)}</dd>${stratagem.restricciones ? `<dt>Restricciones</dt><dd>${escapeHtml(stratagem.restricciones)}</dd>` : ''}</dl>
-      <div class="stratagem-actions"><span class="reason">${escapeHtml(reason)}</span><button class="primary-button" data-action="use-stratagem" data-id="${escapeAttr(stratagem.id)}" ${reason ? 'disabled' : ''}>USAR · −${stratagem.pm} PM</button></div>
+      <div class="stratagem-title-row"><div><h2>${escapeHtml(stratagem.nombre)}</h2><p class="stratagem-timing">${escapeHtml(stratagem.momento.paso)}</p></div><span class="pm-cost">${stratagem.pm} PM</span></div>
+      <div class="stratagem-status ${reason ? 'blocked' : 'ready'}">${escapeHtml(status)}</div>
+      <div class="stratagem-facts">
+        <section class="strat-fact"><h3>Cuándo</h3><p>${escapeHtml(stratagem.cuando)}</p></section>
+        <section class="strat-fact"><h3>Blanco</h3><p>${escapeHtml(stratagem.blanco)}</p></section>
+        <section class="strat-fact effect"><h3>Efecto</h3><p>${escapeHtml(stratagem.efecto)}</p></section>
+        ${stratagem.restricciones ? `<details class="stratagem-restrictions"><summary>Restricciones</summary><p>${escapeHtml(stratagem.restricciones)}</p></details>` : ''}
+      </div>
+      <div class="stratagem-actions"><span class="citation">${stratagem.cita}</span><button class="primary-button" data-action="use-stratagem" data-id="${escapeAttr(stratagem.id)}" ${reason ? 'disabled' : ''}>Usar · −${stratagem.pm} PM</button></div>
       ${showFlavor ? `<div class="flavor-text"><p class="source-line">${escapeHtml(stratagem.flavor)}</p></div>` : ''}
     </article>
   `;
@@ -211,14 +245,18 @@ function renderCheatSheet() {
 }
 
 function renderSearch() {
-  return `<section class="view search-view"><header class="view-header"><div><p class="eyebrow">Búsqueda global</p><h1>Buscar</h1></div></header><form class="search-form" data-search-form><input class="search-input" name="query" placeholder="Buscar área, cobertura, estratagema…" autocomplete="off" aria-label="Buscar en las reglas" /><button class="primary-button" type="submit">Buscar</button></form><div class="search-history">${getHistory()
+  const history = getHistory();
+  const suggestions = history.length
+    ? history
+    : ['cobertura', 'herir', 'salvación', 'acobardamiento', 'carga'];
+  return `<section class="view search-view"><header class="view-header compact-header"><div><p class="eyebrow">Búsqueda global</p><h1>Buscar</h1></div></header><form class="search-form" data-search-form><label class="sr-only" for="rules-search">Buscar en las reglas</label><input class="search-input" id="rules-search" name="query" placeholder="Cobertura, herir, estratagema…" autocomplete="off" inputmode="search" enterkeyhint="search" /><button class="primary-button" type="submit">Buscar</button></form><div class="search-history" aria-label="${history.length ? 'Búsquedas recientes' : 'Búsquedas sugeridas'}"><span class="eyebrow">${history.length ? 'Recientes' : 'Sugeridas'}</span>${suggestions
     .map(
       (term) =>
         `<button class="chip" type="button" data-history="${escapeAttr(term)}">${escapeHtml(term)}</button>`,
     )
     .join(
       '',
-    )}</div><div class="search-groups" data-search-results><p class="empty-state">Escribe una duda para buscar en el texto literal.</p></div></section>`;
+    )}</div><div class="search-groups" data-search-results><p class="empty-state">Escribe una duda o toca una sugerencia para consultar el texto literal.</p></div></section>`;
 }
 
 function renderStudyIndex() {
@@ -256,7 +294,7 @@ function renderFullRule(id) {
     section.pasos || []
   )
     .filter((step) => isRenderable(step, 'estudio'))
-    .map(renderStep)
+    .map(renderStudyStep)
     .join(
       '',
     )}</div>${section.ejemplos?.length && getMode() === 'estudio' ? `<section><h2>Ejemplos</h2>${section.ejemplos.map((example) => `<p>${escapeHtml(example)}</p>`).join('')}</section>` : ''}${section.no_confirmado ? `<div class="unconfirmed-block"><div class="unconfirmed-label">Sin confirmar en las fuentes</div><p>${escapeHtml(section.nota || '')}</p></div>` : ''}</section>`;
@@ -297,6 +335,7 @@ export function bindViewEvents(root, actions) {
   root.querySelectorAll('[data-history]').forEach((button) => {
     button.addEventListener('click', () => {
       root.querySelector('[name="query"]').value = button.dataset.history;
+      remember(button.dataset.history);
       renderSearchResults(root, button.dataset.history);
     });
   });
@@ -311,7 +350,7 @@ function filterStratagems(root, turnFilter, targetFilter) {
       card.dataset.momento === turnFilter;
     const targetAlreadyUsed = targetFilter && targetWasUsed(targetFilter.trim(), phase);
     const used = card.dataset.used === 'true';
-    const reason = card.querySelector('.reason');
+    const reason = card.querySelector('.stratagem-status');
     const stratagem = getData().stratagems.estratagemas.find(
       (item) => item.id === card.dataset.stratagemId,
     );
@@ -339,7 +378,11 @@ function filterStratagems(root, turnFilter, targetFilter) {
     card.classList.toggle('used', used);
     const button = card.querySelector('[data-action="use-stratagem"]');
     if (button) button.disabled = shouldDim;
-    if (reason) reason.textContent = failures.join(' ');
+    if (reason) {
+      reason.textContent = failures.join(' ') || 'Disponible';
+      reason.classList.toggle('blocked', failures.length > 0);
+      reason.classList.toggle('ready', failures.length === 0);
+    }
   });
 }
 
@@ -355,7 +398,9 @@ function renderSearchResults(root, query) {
     (acc[type] ||= []).push(node);
     return acc;
   }, {});
-  container.innerHTML = Object.entries(groups)
+  container.innerHTML = `<p class="search-count">${results.length} ${results.length === 1 ? 'resultado' : 'resultados'} para «${escapeHtml(query)}»</p>${Object.entries(
+    groups,
+  )
     .map(
       ([type, nodes]) =>
         `<section><h2>${escapeHtml(displayTypeLabel(type, true))}</h2>${nodes
@@ -366,7 +411,7 @@ function renderSearchResults(root, query) {
           )
           .join('')}</section>`,
     )
-    .join('');
+    .join('')}`;
 }
 
 function escapeHtml(value) {

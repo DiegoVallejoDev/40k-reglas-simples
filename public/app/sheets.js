@@ -100,10 +100,13 @@ function nodeCopy(node) {
 
 function render() {
   if (!root) return;
+  const appShell = document.getElementById('app');
   if (!stack.length) {
     root.innerHTML = '';
+    appShell?.removeAttribute('inert');
     return;
   }
+  appShell?.setAttribute('inert', '');
   root.innerHTML = `
     <div class="sheet-backdrop" role="presentation">
       <div class="sheet-stack" data-level="${stack.length}" role="dialog" aria-modal="true" aria-label="Detalle de regla">
