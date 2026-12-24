@@ -13,10 +13,20 @@ import {
   subscribe,
   targetWasUsed,
   undo,
+  reset,
 } from './state.js';
 import { buildSearchIndex } from './search.js';
 import { bindViewEvents, renderRoute } from './views.js';
 import { closeSheets, initSheets } from './sheets.js';
+
+const PHASE_ORDER = ['mando', 'movimiento', 'disparo', 'carga', 'combate'];
+const PHASE_NAMES = {
+  mando: 'Mando',
+  movimiento: 'Movimiento',
+  disparo: 'Disparo',
+  carga: 'Carga',
+  combate: 'Combate',
+};
 
 const viewRoot = document.getElementById('view-root');
 const liveRegion = document.getElementById('live-region');
@@ -37,9 +47,8 @@ async function init() {
     initSheets();
     setupGlobalEvents();
     const initialRoute = parseRoute();
-    if (initialRoute.name === 'fase' || initialRoute.name === 'estratagemas') {
-      const phase = initialRoute.params[0] || 'mando';
-      setPhase(phase, `${phaseRuleId(phase)}.01`);
+    if (initialRoute.name === 'fase') {
+      syncPhaseFromRoute(initialRoute.params[0] || 'mando');
     }
     subscribe(() => {
       updateHeader();
@@ -104,9 +113,8 @@ function setupGlobalEvents() {
   onRouteChange((route) => {
     currentRoute = route;
     closeSheets();
-    if (route.name === 'fase' || route.name === 'estratagemas') {
-      const phase = route.params[0] || 'mando';
-      setPhase(phase, `${phaseRuleId(phase)}.01`);
+    if (route.name === 'fase') {
+      syncPhaseFromRoute(route.params[0] || 'mando');
     }
     render({ focus: true });
   });
@@ -147,6 +155,17 @@ function handleAction(action, button) {
     const currentIndex = steps.findIndex((step) => step.id === state.paso);
     const activeIndex = currentIndex < 0 ? 0 : currentIndex;
     const nextStep = steps[Math.min(activeIndex + 1, steps.length - 1)] || steps[0];
+    if (activeIndex >= steps.length - 1) {
+      if (phase === 'combate') {
+        navigate('dashboard');
+        announce('Fase completada. Marcador abierto para terminar el turno.');
+      } else {
+        const nextPhase = PHASE_ORDER[PHASE_ORDER.indexOf(phase) + 1] || 'mando';
+        navigate(`fase/${nextPhase}`);
+        announce(`Fase completada. Fase activa: ${PHASE_NAMES[nextPhase]}.`);
+      }
+      return;
+    }
     if (nextStep) {
       setPhase(phase, nextStep.id);
       announce(
@@ -168,14 +187,35 @@ function handleAction(action, button) {
     announce('Punto de mando añadido');
     return;
   }
-  if (action === 'vp-up') {
-    changeVp('tu', 1);
-    announce('Punto de victoria añadido');
+  if (action === 'pm-down') {
+    addPm('tu', -1);
+    announce('Punto de mando retirado');
     return;
   }
-  if (action === 'vp-down') {
-    changeVp('tu', -1);
-    announce('Punto de victoria retirado');
+  if (
+    action === 'vp-tu-up' ||
+    action === 'vp-tu-down' ||
+    action === 'vp-rival-up' ||
+    action === 'vp-rival-down'
+  ) {
+    const player = action.includes('rival') ? 'rival' : 'tu';
+    const amount = action.endsWith('up') ? 1 : -1;
+    changeVp(player, amount);
+    announce(
+      `${amount > 0 ? 'Punto de victoria añadido' : 'Punto de victoria retirado'} para ${player === 'tu' ? 'ti' : 'el rival'}`,
+    );
+    return;
+  }
+  if (action === 'reset-game') {
+    if (button.dataset.armed !== 'true') {
+      button.dataset.armed = 'true';
+      button.textContent = 'Confirmar reinicio';
+      button.classList.add('armed');
+      announce('Pulsa confirmar reinicio para borrar el marcador actual');
+      return;
+    }
+    reset();
+    announce('Marcador reiniciado');
     return;
   }
   if (action === 'undo') {
@@ -206,6 +246,14 @@ function phaseRuleId(phase) {
   return (
     { mando: '08', movimiento: '09', disparo: '10', carga: '11', combate: '12' }[phase] || '08'
   );
+}
+
+function syncPhaseFromRoute(phase) {
+  const state = getState();
+  const ruleId = phaseRuleId(phase);
+  if (state.fase !== phase || !state.paso?.startsWith(`${ruleId}.`)) {
+    setPhase(phase, `${ruleId}.01`);
+  }
 }
 
 function getFocusDescriptor() {

@@ -638,11 +638,12 @@ button,
 }
 
 @media (hover: hover) and (pointer: fine) {
-  button:hover:not(.formula-main):not(.formula-reference),
+  button:hover:not(:disabled):not(.formula-main):not(.formula-reference),
   .chip:hover,
   .search-result:hover {
     border-color: var(--color-accent);
     background: #4a2b2c;
+    color: #fff4d0;
   }
 }
 
@@ -651,6 +652,7 @@ button:focus-visible:not(.formula-main):not(.formula-reference),
 .search-result:focus-visible {
   border-color: var(--color-accent);
   background: #4a2b2c;
+  color: #fff4d0;
 }
 
 button:disabled {
@@ -1583,23 +1585,83 @@ button.step-card:focus-visible {
   white-space: nowrap;
 }
 
-.control-panel {
+.turn-actions {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.55rem;
+}
+
+.turn-actions button {
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 2.65rem;
+  padding: 0.45rem 0.4rem;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+}
+
+.score-controls {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.35rem;
   margin-bottom: 0.7rem;
 }
 
-.control-panel button {
-  justify-content: center;
-  min-height: 2.6rem;
-  padding: 0.4rem 0.3rem;
-  font-size: 0.72rem;
-  text-transform: uppercase;
+.score-control {
+  display: grid;
+  min-width: 0;
+  gap: 0.32rem;
+  padding: 0.38rem;
+  border: 1px solid #a99e87;
+  background: rgba(255, 255, 255, 0.58);
 }
 
-.control-panel .undo-button {
-  grid-column: 1 / -1;
+.score-control-label {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.score-control-label span {
+  overflow: hidden;
+  color: var(--color-accent-ink);
+  font-family: var(--font-family-condensed);
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.score-control-label strong {
+  color: var(--color-primary);
+  font-family: var(--font-family-condensed);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.score-stepper {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.score-stepper button {
+  min-height: 2.35rem;
+  padding: 0;
+  border: 1px solid #6b5846;
+  background: var(--color-paper-alt);
+  color: var(--color-primary);
+  font-size: 1.05rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.score-stepper button:disabled {
+  opacity: 0.38;
 }
 
 .current-phase-card {
@@ -1646,6 +1708,26 @@ button.step-card:focus-visible {
   font-weight: 900;
   text-align: center;
   text-transform: uppercase;
+}
+
+.reset-button {
+  width: 100%;
+  min-height: 2.35rem;
+  margin-top: 0.55rem;
+  padding: 0.4rem;
+  border: 1px dashed #8c6e64;
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.reset-button.armed {
+  border-style: solid;
+  border-color: var(--color-accent);
+  background: #4a2b2c;
+  color: #fff4d0;
 }
 
 .segmented-control {
@@ -1883,6 +1965,16 @@ button.step-card:focus-visible {
   gap: 0.35rem;
 }
 
+.search-count {
+  margin: 0 0 0.45rem;
+  color: var(--color-accent-ink);
+  font-family: var(--font-family-condensed);
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .search-groups h2 {
   margin: 0;
   color: var(--color-primary);
@@ -1979,12 +2071,12 @@ button.step-card:focus-visible {
     display: none;
   }
 
-  .control-panel {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .score-controls {
+    gap: 0.25rem;
   }
 
-  .quick-links {
-    grid-template-columns: 1fr;
+  .score-control {
+    padding: 0.3rem;
   }
 
   .step-copy span {

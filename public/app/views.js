@@ -67,12 +67,14 @@ function renderDashboard() {
         <div class="score-cell"><span>PM</span><strong>${state.pm.tu}</strong></div>
         <div class="score-cell"><span>PV</span><strong>${state.pv.tu} / ${state.pv.rival}</strong></div>
       </div>
-      <div class="control-panel" aria-label="Controles de partida">
+      <div class="turn-actions">
         <button class="primary-button" data-action="end-turn">Fin turno</button>
-        <button class="number-button" data-action="add-pm">+1 PM</button>
-        <button class="number-button" data-action="vp-up">+PV</button>
-        <button class="number-button" data-action="vp-down">−PV</button>
         ${canUndo() ? `<button class="undo-button" data-action="undo">↶ ${escapeHtml(getUndoLabel())}</button>` : ''}
+      </div>
+      <div class="score-controls" aria-label="Ajustar puntos">
+        <div class="score-control"><div class="score-control-label"><span>PM</span><strong>${state.pm.tu}</strong></div><div class="score-stepper"><button type="button" data-action="pm-down" aria-label="Restar un punto de mando" ${state.pm.tu === 0 ? 'disabled' : ''}>−</button><button type="button" data-action="add-pm" aria-label="Añadir un punto de mando">+</button></div></div>
+        <div class="score-control"><div class="score-control-label"><span>PV tú</span><strong>${state.pv.tu}</strong></div><div class="score-stepper"><button type="button" data-action="vp-tu-down" aria-label="Restar un punto de victoria propio" ${state.pv.tu === 0 ? 'disabled' : ''}>−</button><button type="button" data-action="vp-tu-up" aria-label="Añadir un punto de victoria propio">+</button></div></div>
+        <div class="score-control"><div class="score-control-label"><span>PV rival</span><strong>${state.pv.rival}</strong></div><div class="score-stepper"><button type="button" data-action="vp-rival-down" aria-label="Restar un punto de victoria rival" ${state.pv.rival === 0 ? 'disabled' : ''}>−</button><button type="button" data-action="vp-rival-up" aria-label="Añadir un punto de victoria rival">+</button></div></div>
       </div>
       <article class="dashboard-card current-phase-card">
         <div class="card-header"><div><p class="eyebrow">Fase actual</p><h2>${escapeHtml(PHASE_LABELS[phase])}</h2></div><a class="primary-button" href="#/fase/${phase}">Abrir fase</a></div>
@@ -85,6 +87,7 @@ function renderDashboard() {
       </article>
       ${warnings.length && state.turno === 'tu_turno' ? `<article class="dashboard-card warning-card"><h2>Acobardamiento pendiente</h2><p>Estas unidades están a mitad de efectivos o por debajo: ${warnings.map((unit) => escapeHtml(unit.nombre)).join(', ')}.</p><span class="citation">08.03</span></article>` : ''}
       <nav class="quick-links" aria-label="Consultas frecuentes"><a href="#/chuleta">Chuleta</a><a href="#/buscar">Buscar regla</a><a href="#/estratagemas/${phase}">Estratagemas</a></nav>
+      <button class="reset-button" type="button" data-action="reset-game">Reiniciar marcador</button>
     </section>
   `;
 }
@@ -95,6 +98,13 @@ function renderPhase(phase) {
   const state = getState();
   const visibleSteps = rule.pasos.filter((step) => isRenderable(step, getMode()));
   const activeStep = visibleSteps.find((step) => step.id === state.paso) || visibleSteps[0];
+  const finalStep = visibleSteps.at(-1);
+  const isFinalStep = activeStep?.id === finalStep?.id;
+  const advanceLabel = isFinalStep
+    ? phase === 'combate'
+      ? 'Abrir marcador'
+      : 'Siguiente fase'
+    : 'Siguiente paso';
   const chips = getData().abilities.habilidades.filter(
     (ability) => ability.fase.includes(phase) || ability.fase.includes('cualquiera'),
   );
@@ -108,7 +118,7 @@ function renderPhase(phase) {
       <p class="phase-brief">${escapeHtml(rule.texto)}</p>
       <div class="phase-command-bar">
         <div class="current-step-label"><span>Paso activo</span><strong>${escapeHtml(displayLabel(activeStep))}</strong></div>
-        <div class="phase-actions"><button class="primary-button" data-action="advance-step" data-phase="${phase}">Siguiente paso</button><button class="secondary-button" data-action="open-stratagems" data-phase="${phase}">Estratagemas</button></div>
+        <div class="phase-actions"><button class="primary-button" data-action="advance-step" data-phase="${phase}">${advanceLabel}</button><button class="secondary-button" data-action="open-stratagems" data-phase="${phase}">Estratagemas</button></div>
       </div>
       ${renderFormulas(phase)}
       <ol class="phase-steps">
@@ -239,7 +249,7 @@ function renderSearch() {
   const suggestions = history.length
     ? history
     : ['cobertura', 'herir', 'salvación', 'acobardamiento', 'carga'];
-  return `<section class="view search-view"><header class="view-header compact-header"><div><p class="eyebrow">Búsqueda global</p><h1>Buscar</h1></div></header><form class="search-form" data-search-form><label class="sr-only" for="rules-search">Buscar en las reglas</label><input class="search-input" id="rules-search" name="query" placeholder="Cobertura, herir, estratagema…" autocomplete="off" /><button class="primary-button" type="submit">Buscar</button></form><div class="search-history" aria-label="${history.length ? 'Búsquedas recientes' : 'Búsquedas sugeridas'}"><span class="eyebrow">${history.length ? 'Recientes' : 'Sugeridas'}</span>${suggestions
+  return `<section class="view search-view"><header class="view-header compact-header"><div><p class="eyebrow">Búsqueda global</p><h1>Buscar</h1></div></header><form class="search-form" data-search-form><label class="sr-only" for="rules-search">Buscar en las reglas</label><input class="search-input" id="rules-search" name="query" placeholder="Cobertura, herir, estratagema…" autocomplete="off" inputmode="search" enterkeyhint="search" /><button class="primary-button" type="submit">Buscar</button></form><div class="search-history" aria-label="${history.length ? 'Búsquedas recientes' : 'Búsquedas sugeridas'}"><span class="eyebrow">${history.length ? 'Recientes' : 'Sugeridas'}</span>${suggestions
     .map(
       (term) =>
         `<button class="chip" type="button" data-history="${escapeAttr(term)}">${escapeHtml(term)}</button>`,
@@ -325,6 +335,7 @@ export function bindViewEvents(root, actions) {
   root.querySelectorAll('[data-history]').forEach((button) => {
     button.addEventListener('click', () => {
       root.querySelector('[name="query"]').value = button.dataset.history;
+      remember(button.dataset.history);
       renderSearchResults(root, button.dataset.history);
     });
   });
@@ -387,7 +398,9 @@ function renderSearchResults(root, query) {
     (acc[type] ||= []).push(node);
     return acc;
   }, {});
-  container.innerHTML = Object.entries(groups)
+  container.innerHTML = `<p class="search-count">${results.length} ${results.length === 1 ? 'resultado' : 'resultados'} para «${escapeHtml(query)}»</p>${Object.entries(
+    groups,
+  )
     .map(
       ([type, nodes]) =>
         `<section><h2>${escapeHtml(displayTypeLabel(type, true))}</h2>${nodes
@@ -398,7 +411,7 @@ function renderSearchResults(root, query) {
           )
           .join('')}</section>`,
     )
-    .join('');
+    .join('')}`;
 }
 
 function escapeHtml(value) {

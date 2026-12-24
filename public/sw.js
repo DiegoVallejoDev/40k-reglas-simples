@@ -1,5 +1,5 @@
 // Service Worker for Offline Support
-const CACHE_NAME = '40k-tactics-v13-mobile-reference';
+const CACHE_NAME = '40k-tactics-v14-live-ux';
 const ASSETS = [
   './',
   './index.html',
@@ -41,7 +41,16 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS))
+      .then((cache) =>
+        Promise.all(
+          ASSETS.map((asset) =>
+            fetch(asset, { cache: 'no-store' }).then((response) => {
+              if (!response.ok) throw new Error(`No se pudo guardar ${asset}`);
+              return cache.put(asset, response);
+            }),
+          ),
+        ),
+      )
       .then(() => self.skipWaiting()),
   );
 });
@@ -68,7 +77,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-store' })
       .then((response) => {
         // Update cache with new content when network is available
         const responseClone = response.clone();
