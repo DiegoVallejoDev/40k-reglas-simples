@@ -1,4 +1,4 @@
-import { loadData, getData } from './data.js';
+import { loadData, getData, getPhaseRule } from './data.js';
 import { navigate, onRouteChange, parseRoute } from './router.js';
 import {
   addPm,
@@ -108,6 +108,27 @@ function handleAction(action, button) {
   const state = getState();
   if (action === 'open-stratagems') {
     navigate(`estratagemas/${button.dataset.phase}`);
+    return;
+  }
+  if (action === 'select-step') {
+    const phase = currentRoute?.params[0] || state.fase || 'mando';
+    setPhase(phase, button.dataset.step);
+    announce('Paso activo actualizado');
+    return;
+  }
+  if (action === 'advance-step') {
+    const phase = button.dataset.phase || currentRoute?.params[0] || state.fase || 'mando';
+    const steps = getPhaseRule(phase)?.pasos || [];
+    const currentIndex = steps.findIndex((step) => step.id === state.paso);
+    const nextStep = steps[Math.min(currentIndex + 1, steps.length - 1)] || steps[0];
+    if (nextStep) {
+      setPhase(phase, nextStep.id);
+      announce(
+        nextStep.id === state.paso
+          ? 'Ya estás en el último paso de la fase'
+          : `Paso activo: ${nextStep.titulo || nextStep.nombre}`,
+      );
+    }
     return;
   }
   if (action === 'end-turn') {

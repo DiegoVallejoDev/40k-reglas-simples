@@ -51,32 +51,40 @@ function renderDashboard() {
   const state = getState();
   const phase = state.fase || 'mando';
   const phaseRule = getPhaseRule(phase) || getPhaseRule('mando');
+  const visibleSteps = phaseRule.pasos.filter((step) => isRenderable(step, getMode()));
   const warnings = state.unidades.filter(
     (unit) => unit.efectivos && unit.bajas >= Math.ceil(unit.efectivos / 2),
   );
   return `
     <section class="view dashboard-view">
-      <header class="view-header">
-        <div><p class="eyebrow">Modo Mesa · Marcador</p><h1>Marcador de partida</h1></div>
+      <header class="view-header compact-header">
+        <div><p class="eyebrow">Modo Mesa · Control</p><h1>Marcador</h1></div>
         <span class="citation">08.02 · 08.03</span>
       </header>
-      <div class="dashboard-grid">
-        <article class="dashboard-card"><p class="eyebrow">Ronda</p><div class="dashboard-value">R${state.ronda}</div><div class="dashboard-controls"><button class="secondary-button" data-action="end-turn">FIN TURNO</button></div></article>
-        <article class="dashboard-card"><p class="eyebrow">Puntos de mando</p><div class="dashboard-value">${state.pm.tu}</div><div class="dashboard-controls"><button class="number-button" data-action="add-pm">+1 PM</button>${canUndo() ? `<button class="undo-button" data-action="undo">↶ ${escapeHtml(getUndoLabel())}</button>` : ''}</div></article>
-        <article class="dashboard-card"><p class="eyebrow">PV · tú / rival</p><div class="dashboard-value">${state.pv.tu} / ${state.pv.rival}</div><div class="dashboard-controls"><button class="number-button" data-action="vp-up">+PV</button><button class="number-button" data-action="vp-down">−PV</button></div></article>
+      <div class="scoreboard" aria-label="Estado actual de la partida">
+        <div class="score-cell"><span>Ronda</span><strong>R${state.ronda}</strong></div>
+        <div class="score-cell"><span>Turno</span><strong>${state.turno === 'tu_turno' ? 'Tú' : 'Rival'}</strong></div>
+        <div class="score-cell"><span>PM</span><strong>${state.pm.tu}</strong></div>
+        <div class="score-cell"><span>PV</span><strong>${state.pv.tu} / ${state.pv.rival}</strong></div>
+      </div>
+      <div class="control-panel" aria-label="Controles de partida">
+        <button class="primary-button" data-action="end-turn">Fin turno</button>
+        <button class="number-button" data-action="add-pm">+1 PM</button>
+        <button class="number-button" data-action="vp-up">+PV</button>
+        <button class="number-button" data-action="vp-down">−PV</button>
+        ${canUndo() ? `<button class="undo-button" data-action="undo">↶ ${escapeHtml(getUndoLabel())}</button>` : ''}
       </div>
       <article class="dashboard-card current-phase-card">
-        <div class="card-header"><div><p class="eyebrow">Fase actual</p><h2>${escapeHtml(PHASE_LABELS[phase])}</h2></div><a class="primary-button" href="#/fase/${phase}">ABRIR FASE</a></div>
-        <div class="active-steps">${phaseRule.pasos
-          .filter((step) => isRenderable(step, getMode()))
+        <div class="card-header"><div><p class="eyebrow">Fase actual</p><h2>${escapeHtml(PHASE_LABELS[phase])}</h2></div><a class="primary-button" href="#/fase/${phase}">Abrir fase</a></div>
+        <ol class="active-steps">${visibleSteps
           .map(
             (step) =>
-              `<div class="active-step ${step.id === state.paso ? 'active' : ''}"><span class="phase-number">${escapeHtml(step.id.split('.').at(-1))}</span><span>${escapeHtml(displayLabel(step))}</span><span class="citation">${escapeHtml(step.cita)}</span></div>`,
+              `<li class="active-step ${step.id === state.paso ? 'active' : ''}"><span class="phase-number">${escapeHtml(step.id.split('.').at(-1))}</span><span>${escapeHtml(displayLabel(step))}</span><span class="citation">${escapeHtml(step.cita)}</span></li>`,
           )
-          .join('')}</div>
+          .join('')}</ol>
       </article>
-      ${warnings.length && state.turno === 'tu_turno' ? `<article class="dashboard-card warning-card" style="margin-top:.7rem"><h2>Acobardamiento pendiente</h2><p>Estas unidades están a mitad de efectivos o por debajo: ${warnings.map((unit) => escapeHtml(unit.nombre)).join(', ')}.</p><span class="citation">08.03</span></article>` : ''}
-      <article class="dashboard-card" style="margin-top:.7rem"><h2>Consulta rápida</h2><p class="muted">Elige una fase en la barra inferior. Las reglas, tablas y referencias se cargan desde los datos citados.</p><div class="dashboard-controls"><a class="primary-button" href="#/fase/${phase}">Ir a ${escapeHtml(PHASE_LABELS[phase])}</a><a class="secondary-button" href="#/estratagemas/${phase}">Estratagemas</a></div></article>
+      ${warnings.length && state.turno === 'tu_turno' ? `<article class="dashboard-card warning-card"><h2>Acobardamiento pendiente</h2><p>Estas unidades están a mitad de efectivos o por debajo: ${warnings.map((unit) => escapeHtml(unit.nombre)).join(', ')}.</p><span class="citation">08.03</span></article>` : ''}
+      <nav class="quick-links" aria-label="Consultas frecuentes"><a href="#/chuleta">Chuleta</a><a href="#/buscar">Buscar regla</a><a href="#/estratagemas/${phase}">Estratagemas</a></nav>
     </section>
   `;
 }
@@ -84,25 +92,30 @@ function renderDashboard() {
 function renderPhase(phase) {
   const label = PHASE_LABELS[phase] || PHASE_LABELS.mando;
   const rule = getPhaseRule(phase) || getPhaseRule('mando');
+  const state = getState();
+  const visibleSteps = rule.pasos.filter((step) => isRenderable(step, getMode()));
+  const activeStep = visibleSteps.find((step) => step.id === state.paso) || visibleSteps[0];
   const chips = getData().abilities.habilidades.filter(
     (ability) => ability.fase.includes(phase) || ability.fase.includes('cualquiera'),
   );
   const tables = (PHASE_TABLES[phase] || []).map(getTable).filter(Boolean);
   return `
     <section class="view phase-view" data-current-phase="${phase}">
-      <header class="view-header">
-        <div class="phase-heading"><img class="phase-icon" src="./svg/${escapeAttr(phase)}.svg" alt="" /><div><p class="eyebrow">Fase de ${label} · Modo Mesa</p><h1>${label}</h1></div></div>
-        <button class="primary-button" data-action="open-stratagems" data-phase="${phase}">Estratagemas</button>
+      <header class="view-header phase-header">
+        <div class="phase-heading"><img class="phase-icon" src="./svg/${escapeAttr(phase)}.svg" alt="" /><div><p class="eyebrow">Fase ${escapeHtml(label)}</p><h1>${label}</h1></div></div>
+        <span class="citation">${escapeHtml(rule.cita)} · pág. ${escapeHtml(rule.pagina)}</span>
       </header>
-      ${renderFormulas(phase)}
-      <div class="phase-grid">
-        ${rule.pasos
-          .filter((step) => isRenderable(step, getMode()))
-          .map(renderStep)
-          .join('')}
+      <p class="phase-brief">${escapeHtml(rule.texto)}</p>
+      <div class="phase-command-bar">
+        <div class="current-step-label"><span>Paso activo</span><strong>${escapeHtml(displayLabel(activeStep))}</strong></div>
+        <div class="phase-actions"><button class="primary-button" data-action="advance-step" data-phase="${phase}">Siguiente paso</button><button class="secondary-button" data-action="open-stratagems" data-phase="${phase}">Estratagemas</button></div>
       </div>
+      ${renderFormulas(phase)}
+      <ol class="phase-steps">
+        ${visibleSteps.map((step) => renderStep(step, state.paso)).join('')}
+      </ol>
       ${tables.length ? `<section class="table-grid phase-tables"><h2>Chuleta de fase</h2>${tables.map(renderTable).join('')}</section>` : ''}
-      <section class="phase-tools"><strong>En esta fase:</strong>${chips.map((ability) => `<button type="button" class="chip" data-ref="${escapeAttr(ability.id)}">${escapeHtml(displayLabel(ability))}</button>`).join('')}</section>
+      <section class="phase-tools"><strong>Claves de la fase</strong>${chips.map((ability) => `<button type="button" class="chip" data-ref="${escapeAttr(ability.id)}">${escapeHtml(displayLabel(ability))}</button>`).join('')}</section>
     </section>
   `;
 }
@@ -114,12 +127,12 @@ function renderFormulas(phase) {
     <section class="formula-summary" data-phase="${escapeAttr(phase)}" aria-labelledby="formula-summary-title">
       <div class="formula-summary-header">
         <div>
-          <p class="eyebrow">Consulta rápida</p>
-          <h2 id="formula-summary-title">Fórmulas rápidas</h2>
+          <p class="eyebrow">Secuencia y cálculos</p>
+          <h2 id="formula-summary-title">Consulta rápida</h2>
         </div>
         <p class="formula-sequence">${escapeHtml(formulas.resumen)}</p>
       </div>
-      <div class="formula-grid">
+      <div class="formula-list">
         ${formulas.formulas.map(renderFormula).join('')}
       </div>
     </section>
@@ -127,7 +140,7 @@ function renderFormulas(phase) {
 }
 
 function renderFormula(formula) {
-  const references = (formula.ver_tambien || [])
+  const references = (getMode() === 'estudio' ? formula.ver_tambien || [] : [])
     .map((ref) => {
       const node = getNode(ref);
       if (!node) return '';
@@ -146,8 +159,9 @@ function renderFormula(formula) {
   `;
 }
 
-function renderStep(step) {
-  return `<article class="step-card"><div class="step-card-header"><h2>${escapeHtml(displayLabel(step))}</h2><span class="citation">${escapeHtml(step.cita)}</span></div><p>${escapeHtml(step.texto)}</p></article>`;
+function renderStep(step, currentStep) {
+  const active = step.id === currentStep;
+  return `<li class="step-item ${active ? 'active' : ''}"><button class="step-card" type="button" data-action="select-step" data-step="${escapeAttr(step.id)}" aria-pressed="${active}"><span class="step-index">${escapeHtml(step.id.split('.').at(-1))}</span><span class="step-copy"><strong>${escapeHtml(displayLabel(step))}</strong><span>${escapeHtml(step.texto)}</span></span><span class="citation">${escapeHtml(step.cita)}</span></button></li>`;
 }
 
 function renderTable(table) {
@@ -155,7 +169,7 @@ function renderTable(table) {
   const columns = Object.entries(table.columnas || {}).filter(([key]) =>
     rows.some((row) => key in row),
   );
-  return `<article class="table-card"><div class="card-header"><h3>${escapeHtml(table.nombre)}</h3><span class="citation">${escapeHtml(table.cita)}</span></div>${rows.length ? `<table><thead><tr>${columns.map(([, label]) => `<th>${escapeHtml(label)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${columns.map(([key]) => `<td>${escapeHtml(row[key])}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}${table.nota ? `<p class="source-line">${escapeHtml(table.nota)}</p>` : ''}</article>`;
+  return `<article class="table-card"><div class="card-header"><h3>${escapeHtml(table.nombre)}</h3><span class="citation">${escapeHtml(table.cita)}</span></div>${rows.length ? `<div class="table-scroll" tabindex="0" role="region" aria-label="${escapeAttr(table.nombre)}"><table><thead><tr>${columns.map(([, label]) => `<th scope="col">${escapeHtml(label)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${columns.map(([key]) => `<td>${escapeHtml(row[key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}${table.nota ? `<p class="source-line">${escapeHtml(table.nota)}</p>` : ''}</article>`;
 }
 
 function renderStratagems(phase) {

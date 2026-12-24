@@ -1148,6 +1148,503 @@ input:focus-visible {
   }
 }
 
+/* ==========================================================================
+   Mobile quick-reference redesign
+   ========================================================================== */
+
+.main-content {
+  padding: 0.85rem clamp(0.65rem, 2.4vw, 2.5rem) 1.5rem;
+}
+
+.view-header {
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.5rem;
+  border-bottom-width: 1px;
+}
+
+h1 {
+  font-size: clamp(1.35rem, 6.5vw, 2rem);
+  text-wrap: balance;
+}
+
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.phase-heading {
+  gap: 0.45rem;
+}
+
+.phase-icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+.phase-brief {
+  margin: 0 0 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border-left: 3px solid var(--color-accent);
+  background: rgba(255, 255, 255, 0.54);
+  color: var(--color-dark);
+  font-size: 0.9rem;
+  line-height: 1.42;
+}
+
+.phase-command-bar {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0.55rem;
+  border: 1px solid #6b5846;
+  border-left: 3px solid var(--color-accent);
+  background: #211d1a;
+  color: var(--color-off-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.current-step-label {
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  gap: 0.1rem;
+}
+
+.current-step-label span {
+  color: var(--color-accent);
+  font-family: var(--font-family-condensed);
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.current-step-label strong {
+  overflow: hidden;
+  font-family: var(--font-family-condensed);
+  font-size: 0.9rem;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.phase-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.phase-actions .primary-button,
+.phase-actions .secondary-button {
+  justify-content: center;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.55rem;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+}
+
+.formula-summary {
+  margin-bottom: 0.8rem;
+  overflow: hidden;
+}
+
+.formula-summary-header {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.25rem;
+  padding: 0.6rem 0.65rem 0.4rem;
+}
+
+.formula-summary-header h2 {
+  font-size: 1rem;
+}
+
+.formula-sequence {
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.formula-list {
+  display: flex;
+  gap: 0.45rem;
+  padding: 0.15rem 0.65rem 0.65rem;
+  overflow-x: auto;
+  align-items: flex-start;
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline: 0.65rem;
+  scroll-snap-type: inline mandatory;
+  scrollbar-width: thin;
+}
+
+.formula-tile {
+  display: flex;
+  min-width: min(14.5rem, 78vw);
+  flex-direction: column;
+  scroll-snap-align: start;
+}
+
+.formula-main {
+  display: grid;
+  min-height: 5.2rem;
+  align-content: center;
+  justify-items: start;
+  gap: 0.28rem;
+  padding: 0.55rem;
+  text-align: left;
+}
+
+.formula-title {
+  font-size: 0.72rem;
+}
+
+.formula-expression {
+  font-size: 0.88rem;
+  line-height: 1.28;
+}
+
+.formula-main .citation {
+  align-self: end;
+  font-size: 0.58rem;
+}
+
+.formula-links {
+  gap: 0.2rem;
+  padding: 0.25rem;
+  font-size: 0.58rem;
+}
+
+.formula-reference {
+  min-height: 2rem;
+  padding: 0.25rem 0.32rem;
+  font-size: 0.58rem;
+}
+
+.phase-steps {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step-item {
+  min-width: 0;
+}
+
+button.step-card,
+.step-card {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1.85rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem;
+  padding: 0.58rem;
+  border: 1px solid #a99e87;
+  border-left: 3px solid var(--phase-mando);
+  background: rgba(255, 255, 255, 0.68);
+  color: var(--color-dark);
+  text-align: left;
+  box-shadow: none;
+}
+
+button.step-card:hover,
+button.step-card:focus-visible {
+  border-color: var(--color-accent);
+  border-left-color: var(--color-accent);
+  background: #fffaf0;
+  color: var(--color-dark);
+}
+
+.step-item.active .step-card {
+  border-color: var(--color-primary);
+  border-left-color: var(--color-accent);
+  background: #fff6df;
+  box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.32);
+}
+
+.step-index {
+  display: grid;
+  width: 1.65rem;
+  height: 1.65rem;
+  place-items: center;
+  border: 1px solid #a99e87;
+  border-radius: 50%;
+  background: var(--color-paper-alt);
+  color: var(--color-primary);
+  font-family: var(--font-family-condensed);
+  font-size: 0.68rem;
+  font-weight: 900;
+}
+
+.step-item.active .step-index {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff4d0;
+}
+
+.step-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.18rem;
+}
+
+.step-copy strong {
+  color: var(--color-primary);
+  font-family: var(--font-family-condensed);
+  font-size: 0.9rem;
+  line-height: 1.12;
+  text-transform: uppercase;
+}
+
+.step-copy span {
+  color: var(--color-dark);
+  font-size: 0.83rem;
+  line-height: 1.42;
+}
+
+.step-card > .citation {
+  font-size: 0.56rem;
+  line-height: 1.2;
+  text-align: right;
+}
+
+.phase-tables {
+  margin-top: 0.85rem;
+}
+
+.phase-tables > h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 1rem;
+}
+
+.table-card {
+  padding: 0.62rem;
+}
+
+.table-card .card-header {
+  align-items: baseline;
+  margin-bottom: 0.35rem;
+}
+
+.table-card h3 {
+  font-size: 0.92rem;
+}
+
+.table-scroll {
+  max-width: 100%;
+  margin-top: 0.45rem;
+  overflow: auto;
+  border: 1px solid #665648;
+  background: var(--color-white);
+}
+
+.table-card table {
+  display: table;
+  width: 100%;
+  margin-top: 0;
+  overflow: visible;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  white-space: normal;
+}
+
+.table-card th,
+.table-card td {
+  padding: 0.42rem 0.5rem;
+  line-height: 1.28;
+}
+
+.table-card th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-size: 0.68rem;
+}
+
+.source-line {
+  color: var(--color-medium-dark);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.phase-tools {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.85rem;
+  padding-top: 0.65rem;
+  border-top-width: 1px;
+}
+
+.phase-tools strong {
+  flex: 0 0 100%;
+  font-size: 0.8rem;
+}
+
+.chip {
+  min-height: 2.35rem;
+  padding: 0.4rem 0.55rem;
+  font-size: 0.74rem;
+}
+
+.scoreboard {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 0.55rem;
+  border: 1px solid #a99e87;
+  background: rgba(255, 255, 255, 0.66);
+}
+
+.score-cell {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  gap: 0.08rem;
+  padding: 0.45rem 0.2rem;
+}
+
+.score-cell + .score-cell {
+  border-left: 1px solid #c7bda8;
+}
+
+.score-cell span {
+  color: var(--color-accent-ink);
+  font-family: var(--font-family-condensed);
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.score-cell strong {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--color-primary);
+  font-family: var(--font-family-condensed);
+  font-size: clamp(0.95rem, 4.4vw, 1.25rem);
+  line-height: 1;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.control-panel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin-bottom: 0.7rem;
+}
+
+.control-panel button {
+  justify-content: center;
+  min-height: 2.6rem;
+  padding: 0.4rem 0.3rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+
+.control-panel .undo-button {
+  grid-column: 1 / -1;
+}
+
+.current-phase-card {
+  margin-top: 0;
+}
+
+.active-steps {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.active-step {
+  grid-template-columns: 1.65rem 1fr auto;
+  min-height: 2.2rem;
+  padding: 0.25rem 0.35rem;
+  font-size: 0.78rem;
+}
+
+.warning-card,
+.quick-links {
+  margin-top: 0.7rem;
+}
+
+.quick-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.quick-links a {
+  display: inline-flex;
+  min-height: 2.65rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem;
+  border: 1px solid #6b5846;
+  background: #211d1a;
+  color: var(--color-accent);
+  font-family: var(--font-family-condensed);
+  font-size: 0.74rem;
+  font-weight: 900;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+@media (min-width: 34rem) {
+  .phase-command-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .phase-actions {
+    width: 19rem;
+  }
+
+  .formula-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  .formula-tile {
+    min-width: 0;
+  }
+
+  .phase-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .step-item:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 24rem) {
+  .control-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .quick-links {
+    grid-template-columns: 1fr;
+  }
+
+  .step-copy span {
+    font-size: 0.8rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
