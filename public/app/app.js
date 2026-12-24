@@ -36,6 +36,11 @@ async function init() {
     buildSearchIndex();
     initSheets();
     setupGlobalEvents();
+    const initialRoute = parseRoute();
+    if (initialRoute.name === 'fase' || initialRoute.name === 'estratagemas') {
+      const phase = initialRoute.params[0] || 'mando';
+      setPhase(phase, `${phaseRuleId(phase)}.01`);
+    }
     subscribe(() => {
       updateHeader();
       if (loaded) render({ focus: false });
@@ -58,10 +63,23 @@ function setupGlobalEvents() {
   });
   const menuButton = document.getElementById('menu-button');
   const secondaryNav = document.getElementById('secondary-nav');
+  const closeMenu = () => {
+    menuButton.setAttribute('aria-expanded', 'false');
+    secondaryNav.hidden = true;
+  };
   menuButton.addEventListener('click', () => {
     const expanded = menuButton.getAttribute('aria-expanded') === 'true';
     menuButton.setAttribute('aria-expanded', String(!expanded));
     secondaryNav.hidden = expanded;
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (
+      !secondaryNav.hidden &&
+      !secondaryNav.contains(event.target) &&
+      !menuButton.contains(event.target)
+    ) {
+      closeMenu();
+    }
   });
   secondaryNav.addEventListener('click', (event) => {
     if (!event.target.closest('a')) return;
@@ -69,6 +87,7 @@ function setupGlobalEvents() {
     secondaryNav.hidden = true;
   });
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !secondaryNav.hidden) closeMenu();
     if (event.target.matches('input, textarea, select')) return;
     const phases = ['mando', 'movimiento', 'disparo', 'carga', 'combate'];
     if (
@@ -103,6 +122,7 @@ function render(options = { focus: true }) {
   updateActivePhase(currentRoute);
   updateHeader();
   if (options.focus) {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     document.getElementById('main-content').focus({ preventScroll: true });
   } else {
     restoreFocus(focused);
@@ -125,7 +145,8 @@ function handleAction(action, button) {
     const phase = button.dataset.phase || currentRoute?.params[0] || state.fase || 'mando';
     const steps = getPhaseRule(phase)?.pasos || [];
     const currentIndex = steps.findIndex((step) => step.id === state.paso);
-    const nextStep = steps[Math.min(currentIndex + 1, steps.length - 1)] || steps[0];
+    const activeIndex = currentIndex < 0 ? 0 : currentIndex;
+    const nextStep = steps[Math.min(activeIndex + 1, steps.length - 1)] || steps[0];
     if (nextStep) {
       setPhase(phase, nextStep.id);
       announce(
@@ -229,10 +250,10 @@ function updateHeader() {
     .querySelector('.game-status')
     ?.setAttribute(
       'aria-label',
-      `Abrir marcador: ronda ${state.ronda}, ${state.turno === 'tu_turno' ? 'tu turno' : 'turno rival'}, ${state.pm.tu} puntos de mando y ${state.pv.tu} puntos de victoria`,
+      `Abrir marcador: ronda ${state.ronda}, ${state.turno === 'tu_turno' ? 'tu turno' : 'turno rival'}, ${state.pm.tu} puntos de mando y ${state.pv.tu} puntos de victoria contra ${state.pv.rival} del rival`,
     );
   document.getElementById('cp-status').textContent = state.pm.tu;
-  document.getElementById('vp-status').textContent = state.pv.tu;
+  document.getElementById('vp-status').textContent = `${state.pv.tu}/${state.pv.rival}`;
   const mode = getMode();
   const toggle = document.getElementById('mode-toggle');
   toggle.setAttribute('aria-pressed', String(mode === 'estudio'));

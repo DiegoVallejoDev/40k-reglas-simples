@@ -1,5 +1,5 @@
 // Service Worker for Offline Support
-const CACHE_NAME = '40k-tactics-v12-11e';
+const CACHE_NAME = '40k-tactics-v13-mobile-reference';
 const ASSETS = [
   './',
   './index.html',

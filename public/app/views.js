@@ -164,6 +164,10 @@ function renderStep(step, currentStep) {
   return `<li class="step-item ${active ? 'active' : ''}"><button class="step-card" type="button" data-action="select-step" data-step="${escapeAttr(step.id)}" aria-pressed="${active}"><span class="step-index">${escapeHtml(step.id.split('.').at(-1))}</span><span class="step-copy"><strong>${escapeHtml(displayLabel(step))}</strong><span>${escapeHtml(step.texto)}</span></span><span class="citation">${escapeHtml(step.cita)}</span></button></li>`;
 }
 
+function renderStudyStep(step) {
+  return `<article class="step-card study-step-card"><div class="step-card-header"><h2>${escapeHtml(displayLabel(step))}</h2><span class="citation">${escapeHtml(step.cita)}</span></div><p>${escapeHtml(step.texto)}</p></article>`;
+}
+
 function renderTable(table) {
   const rows = table.filas || [];
   const columns = Object.entries(table.columnas || {}).filter(([key]) =>
@@ -280,7 +284,7 @@ function renderFullRule(id) {
     section.pasos || []
   )
     .filter((step) => isRenderable(step, 'estudio'))
-    .map(renderStep)
+    .map(renderStudyStep)
     .join(
       '',
     )}</div>${section.ejemplos?.length && getMode() === 'estudio' ? `<section><h2>Ejemplos</h2>${section.ejemplos.map((example) => `<p>${escapeHtml(example)}</p>`).join('')}</section>` : ''}${section.no_confirmado ? `<div class="unconfirmed-block"><div class="unconfirmed-label">Sin confirmar en las fuentes</div><p>${escapeHtml(section.nota || '')}</p></div>` : ''}</section>`;
