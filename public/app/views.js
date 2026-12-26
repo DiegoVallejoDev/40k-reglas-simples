@@ -8,6 +8,7 @@ import {
   PHASE_LABELS,
   PHASE_ORDER,
   phaseSequence,
+  activePhaseStep,
   isRenderable,
 } from './data.js';
 import {
@@ -49,6 +50,7 @@ function renderDashboard() {
   const state = getState();
   const phase = state.fase || 'mando';
   const visibleSteps = phaseSequence(phase, getMode());
+  const activeStep = activePhaseStep(visibleSteps, state.paso);
   const warnings = state.unidades.filter(
     (unit) => unit.efectivos && unit.bajas >= Math.ceil(unit.efectivos / 2),
   );
@@ -78,7 +80,7 @@ function renderDashboard() {
         <ol class="active-steps">${visibleSteps
           .map(
             (step) =>
-              `<li class="active-step ${step.id === state.paso ? 'active' : ''}"><span class="phase-number">${escapeHtml(visibleSteps.indexOf(step) + 1)}</span><span>${escapeHtml(displayLabel(step))}</span><span class="citation">${escapeHtml(step.cita)}</span></li>`,
+              `<li class="active-step ${step.id === activeStep.id ? 'active' : ''}"><span class="phase-number">${escapeHtml(visibleSteps.indexOf(step) + 1)}</span><span>${escapeHtml(displayLabel(step))}</span><span class="citation">${escapeHtml(step.cita)}</span></li>`,
           )
           .join('')}</ol>
       </article>
@@ -94,7 +96,7 @@ function renderPhase(phase) {
   const rule = getPhaseRule(phase) || getPhaseRule('mando');
   const state = getState();
   const visibleSteps = phaseSequence(phase, getMode());
-  const activeStep = visibleSteps.find((step) => step.id === state.paso) || visibleSteps[0];
+  const activeStep = activePhaseStep(visibleSteps, state.paso);
   const activeIndex = visibleSteps.indexOf(activeStep);
   const isFinalStep = activeIndex === visibleSteps.length - 1;
   const advanceLabel = isFinalStep

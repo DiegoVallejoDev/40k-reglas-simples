@@ -119,6 +119,14 @@ export function phaseSequence(phase, mode) {
     }));
 }
 
+// Older saves may point directly at a choice now grouped under its parent step.
+export function activePhaseStep(steps, id) {
+  return (
+    steps.find((item) => item.id === id || item.options.some((option) => option.id === id)) ||
+    steps[0]
+  );
+}
+
 export function getPhaseRule(phase) {
   const ids = {
     mando: '08',

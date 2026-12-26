@@ -1,4 +1,11 @@
-import { loadData, getData, phaseSequence, PHASE_ORDER, PHASE_LABELS } from './data.js';
+import {
+  loadData,
+  getData,
+  phaseSequence,
+  activePhaseStep,
+  PHASE_ORDER,
+  PHASE_LABELS,
+} from './data.js';
 import { navigate, onRouteChange, parseRoute } from './router.js';
 import {
   addPm,
@@ -254,11 +261,7 @@ function selectStep(phase, stepId) {
 function syncPhaseFromRoute(phase) {
   const state = getState();
   const steps = phaseSequence(phase, getMode());
-  // A saved reference from the previous layout may now belong to another step.
-  const step =
-    steps.find(
-      (item) => item.id === state.paso || item.options.some((option) => option.id === state.paso),
-    ) || steps[0];
+  const step = activePhaseStep(steps, state.paso);
   if (state.fase !== phase || state.paso !== step.id) setPhase(phase, step.id);
 }
 
