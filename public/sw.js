@@ -1,5 +1,5 @@
 // Service Worker for Offline Support
-const CACHE_NAME = '40k-tactics-v16-mobile';
+const CACHE_NAME = '40k-tactics-v17-codex';
 const ASSETS = [
   './',
   './index.html',
@@ -34,6 +34,9 @@ const ASSETS = [
   './patrulla/patrulla_tiranidos_asalto.md',
   './patrulla/patrulla_tiranidos_enajmbre.md',
   './images/icon.jpg',
+  './fonts/barlow.woff2',
+  './fonts/cinzel.woff2',
+  './images/mando.webp',
   './images/warhammer-logo.png',
   './svg/mando.svg',
   './svg/movimiento.svg',

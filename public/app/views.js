@@ -18,6 +18,10 @@ import {
 } from './state.js';
 import { getHistory, remember, search } from './search.js';
 
+function icon(name) {
+  return `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
+}
+
 const PHASE_LABELS = {
   mando: 'Mando',
   movimiento: 'Movimiento',
@@ -111,11 +115,12 @@ function renderPhase(phase) {
   const tables = (PHASE_TABLES[phase] || []).map(getTable).filter(Boolean);
   return `
     <section class="view phase-view" data-current-phase="${phase}">
-      <header class="view-header phase-header">
-        <div class="phase-heading"><img class="phase-icon" src="./svg/${escapeAttr(phase)}.svg" alt="" /><div><p class="eyebrow">Fase ${escapeHtml(label)}</p><h1>${label}</h1></div></div>
-        <span class="citation">${escapeHtml(rule.cita)} · pág. ${escapeHtml(rule.pagina)}</span>
+      <header class="phase-header">
+        <p class="eyebrow">Fase ${Object.keys(PHASE_LABELS).indexOf(phase) + 1} de 5</p>
+        <h1>${label}</h1>
+        <a class="rule-link" href="#/regla/${rule.id}">${icon('book')} Regla ${rule.cita} · pág. ${rule.pagina}</a>
       </header>
-      <p class="phase-brief">${escapeHtml(rule.texto)}</p>
+      ${getMode() === 'estudio' ? `<p class="phase-brief">${escapeHtml(rule.texto)}</p>` : ''}
       <div class="phase-command-bar">
         <div class="current-step-label"><span>Paso activo</span><strong>${escapeHtml(displayLabel(activeStep))}</strong></div>
         <div class="phase-actions"><button class="primary-button" data-action="advance-step" data-phase="${phase}">${advanceLabel}</button><button class="secondary-button" data-action="open-stratagems" data-phase="${phase}">Estratagemas</button></div>

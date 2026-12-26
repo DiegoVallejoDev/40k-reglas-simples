@@ -64,12 +64,13 @@ async function init() {
 }
 
 function setupGlobalEvents() {
-  document.getElementById('mode-toggle').addEventListener('click', () => {
-    const next = getMode() === 'mesa' ? 'estudio' : 'mesa';
-    setMode(next);
-    applyMode();
-    announce(next === 'mesa' ? 'Modo Mesa activado' : 'Modo Estudio activado');
-    render();
+  document.querySelectorAll('[data-mode]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const next = button.dataset.mode;
+      if (next === getMode()) return;
+      setMode(next);
+      announce(next === 'mesa' ? 'Modo Mesa activado' : 'Modo Estudio activado');
+    });
   });
   const menuButton = document.getElementById('menu-button');
   const secondaryNav = document.getElementById('secondary-nav');
@@ -315,8 +316,9 @@ function updateActivePhase(route) {
 
 function updateHeader() {
   const state = getState();
-  document.getElementById('round-status').textContent = `R${state.ronda}`;
-  document.getElementById('turn-status').textContent = state.turno === 'tu_turno' ? 'TÚ' : 'RIVAL';
+  document.getElementById('round-status').textContent = state.ronda;
+  document.getElementById('turn-status').textContent =
+    state.turno === 'tu_turno' ? 'Tu turno' : 'Turno rival';
   document
     .querySelector('.game-status')
     ?.setAttribute(
@@ -324,12 +326,10 @@ function updateHeader() {
       `Abrir marcador: ronda ${state.ronda}, ${state.turno === 'tu_turno' ? 'tu turno' : 'turno rival'}, ${state.pm.tu} puntos de mando y ${state.pv.tu} puntos de victoria contra ${state.pv.rival} del rival`,
     );
   document.getElementById('cp-status').textContent = state.pm.tu;
-  document.getElementById('vp-status').textContent = `${state.pv.tu}/${state.pv.rival}`;
-  const mode = getMode();
-  const toggle = document.getElementById('mode-toggle');
-  toggle.setAttribute('aria-pressed', String(mode === 'estudio'));
-  toggle.querySelector('.mode-toggle-label').textContent = mode === 'estudio' ? 'ESTUDIO' : 'MESA';
-  toggle.querySelector('.mode-toggle-icon').textContent = mode === 'estudio' ? '☀' : '☾';
+  document.getElementById('vp-status').textContent = `${state.pv.tu} / ${state.pv.rival}`;
+  document.querySelectorAll('[data-mode]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.mode === getMode()));
+  });
 }
 
 function applyMode() {
