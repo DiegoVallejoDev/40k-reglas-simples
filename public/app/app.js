@@ -23,7 +23,7 @@ import {
   reset,
 } from './state.js';
 import { buildSearchIndex } from './search.js';
-import { bindViewEvents, renderRoute } from './views.js';
+import { bindViewEvents, readFilters, renderRoute } from './views.js';
 import { closeSheets, initSheets } from './sheets.js';
 
 const viewRoot = document.getElementById('view-root');
@@ -154,8 +154,9 @@ function render(options = { focus: true }) {
   const focused = options.focus ? null : getFocusDescriptor();
   currentRoute ||= parseRoute();
   applyMode();
+  const filters = options.focus ? undefined : readFilters(viewRoot);
   viewRoot.innerHTML = renderRoute(currentRoute);
-  bindViewEvents(viewRoot, handleAction);
+  bindViewEvents(viewRoot, handleAction, filters);
   updateActivePhase(currentRoute);
   updateHeader();
   if (options.focus) {
@@ -243,7 +244,7 @@ function handleAction(action, button) {
     );
     const phase = currentRoute?.params[0] || 'mando';
     const selectedTarget = document.querySelector('[data-strat-target]')?.value.trim();
-    const target = selectedTarget || stratagem.blanco;
+    const target = selectedTarget || null;
     if (selectedTarget && targetWasUsed(selectedTarget, phase)) {
       announce('Esa unidad ya fue blanco de otra estratagema en esta fase.');
       return;

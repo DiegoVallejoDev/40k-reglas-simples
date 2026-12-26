@@ -730,6 +730,12 @@ tr:nth-child(even) {
   font-size: 0.92rem;
   color: var(--muted);
 }
+.strat-details summary {
+  padding-block: 0.55rem;
+}
+.stratagem-status {
+  flex: 1 1 8rem;
+}
 .stratagem-status.ready {
   color: #9cdeb5;
 }

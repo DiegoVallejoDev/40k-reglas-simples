@@ -219,15 +219,13 @@ function renderStratagems(phase) {
   const stratagems = getData().stratagems.estratagemas.filter((stratagem) =>
     stratagem.fase.includes(phase),
   );
-  const state = getState();
-  const player = state.turno === 'tu_turno' ? 'tu' : 'rival';
   return `
     <section class="view stratagem-view">
-      <header class="view-header compact-header"><div><p class="eyebrow">Estratagemas · ${label}</p><h1>Estratagemas</h1></div><span class="citation">15.01</span></header>
+      <header class="view-header compact-header"><div><p class="eyebrow">Fase de ${label}</p><h1>Estratagemas</h1></div><span class="citation">15.01</span></header>
       ${canUndo() ? `<div class="dashboard-controls"><button class="undo-button" data-action="undo">↶ ${escapeHtml(getUndoLabel())}</button></div>` : ''}
-      <div class="filter-row segmented-control" role="group" aria-label="Filtro de turno"><button class="filter-button active" data-strat-turn="all">Todas</button><button class="filter-button" data-strat-turn="tu_turno">Mi turno</button><button class="filter-button" data-strat-turn="turno_rival">Rival</button></div>
-      <details class="target-filter"><summary>Filtrar por unidad objetivo</summary><label class="source-line" for="target-filter">Nombre o identificador</label><input class="search-input" id="target-filter" data-strat-target placeholder="Ej. Intercesores"></details>
-      <div class="stratagem-list" data-strat-list data-phase="${phase}" data-player="${player}">${stratagems.map((stratagem) => renderStratagem(stratagem, phase)).join('')}</div>
+      <div class="filter-row segmented-control" role="group" aria-label="Filtro de turno"><button class="filter-button active" aria-pressed="true" data-strat-turn="all">Todas</button><button class="filter-button" aria-pressed="false" data-strat-turn="tu_turno">Mi turno</button><button class="filter-button" aria-pressed="false" data-strat-turn="turno_rival">Rival</button></div>
+      <details class="target-filter"><summary>Unidad objetivo</summary><label class="source-line" for="target-filter">Nombre o identificador (opcional)</label><input class="search-input" id="target-filter" data-strat-target placeholder="Ej. Intercesores"></details>
+      <div class="stratagem-list" data-strat-list data-phase="${phase}">${stratagems.map((stratagem) => renderStratagem(stratagem, phase)).join('')}</div>
     </section>
   `;
 }
@@ -250,16 +248,19 @@ function renderStratagem(stratagem, phase) {
   const showFlavor = getMode() === 'estudio';
   const status = reason || 'Disponible';
   return `
-    <article class="stratagem-card ${reason ? 'ineligible' : ''} ${used ? 'used' : ''}" data-stratagem-id="${escapeAttr(stratagem.id)}" data-momento="${stratagem.momento.tipo}" data-cost="${stratagem.pm}" data-target="${escapeAttr(stratagem.blanco)}" data-used="${used}">
+    <article class="stratagem-card" data-stratagem-id="${escapeAttr(stratagem.id)}" data-momento="${stratagem.momento.tipo}" data-reason="${escapeAttr(reason)}">
       <div class="stratagem-title-row"><div><h2>${escapeHtml(stratagem.nombre)}</h2><p class="stratagem-timing">${escapeHtml(stratagem.momento.paso)}</p></div><span class="pm-cost">${stratagem.pm} PM</span></div>
-      <div class="stratagem-status ${reason ? 'blocked' : 'ready'}">${escapeHtml(status)}</div>
-      <div class="stratagem-facts">
+      <p>${escapeHtml(stratagem.efecto)}</p>
+      <details class="strat-details">
+        <summary>Cuándo, blanco y restricciones</summary>
+        <div class="stratagem-facts">
         <section class="strat-fact"><h3>Cuándo</h3><p>${escapeHtml(stratagem.cuando)}</p></section>
         <section class="strat-fact"><h3>Blanco</h3><p>${escapeHtml(stratagem.blanco)}</p></section>
-        <section class="strat-fact effect"><h3>Efecto</h3><p>${escapeHtml(stratagem.efecto)}</p></section>
-        ${stratagem.restricciones ? `<details class="stratagem-restrictions"><summary>Restricciones</summary><p>${escapeHtml(stratagem.restricciones)}</p></details>` : ''}
-      </div>
-      <div class="stratagem-actions"><span class="citation">${stratagem.cita}</span><button class="primary-button" data-action="use-stratagem" data-id="${escapeAttr(stratagem.id)}" ${reason ? 'disabled' : ''}>Usar · −${stratagem.pm} PM</button></div>
+          ${stratagem.restricciones ? `<section class="strat-fact"><h3>Restricciones</h3><p>${escapeHtml(stratagem.restricciones)}</p></section>` : ''}
+        </div>
+        <span class="citation">${stratagem.cita} · pág. ${stratagem.pagina}</span>
+      </details>
+      <div class="stratagem-actions"><span class="stratagem-status ${reason ? '' : 'ready'}">${escapeHtml(status)}</span><button class="primary-button" data-action="use-stratagem" data-id="${escapeAttr(stratagem.id)}" ${reason ? 'disabled' : ''}>Usar · −${stratagem.pm} PM</button></div>
       ${showFlavor ? `<div class="flavor-text"><p class="source-line">${escapeHtml(stratagem.flavor)}</p></div>` : ''}
     </article>
   `;
@@ -390,26 +391,45 @@ function renderRoster() {
   return `<section class="view"><header class="view-header"><div><p class="eyebrow">Modo Estudio · Ejército</p><h1>Mi ejército</h1></div><span class="citation">Sin confirmar en las fuentes</span></header><article class="unconfirmed-block"><div class="unconfirmed-label">Ejército sin validación</div><p>Las fuentes suministradas no contienen reglas de destacamentos, puntos, mejoras ni límites de lista. Esta superficie queda preparada para una fase posterior.</p></article></section>`;
 }
 
-export function bindViewEvents(root, actions) {
+export function readFilters(root) {
+  return {
+    query: root.querySelector('#rules-search')?.value,
+    target: root.querySelector('[data-strat-target]')?.value,
+    targetOpen: root.querySelector('.target-filter')?.open,
+    turn: root.querySelector('[data-strat-turn].active')?.dataset.stratTurn,
+    expanded: [...root.querySelectorAll('.strat-details[open]')].map(
+      (panel) => panel.closest('article').dataset.stratagemId,
+    ),
+  };
+}
+
+export function bindViewEvents(root, actions, filters = {}) {
   root.querySelectorAll('[data-action]').forEach((button) => {
     button.addEventListener('click', () => actions(button.dataset.action, button));
   });
-  root.querySelectorAll('[data-strat-turn]').forEach((button) => {
-    button.addEventListener('click', () => {
-      root.querySelectorAll('[data-strat-turn]').forEach((item) => item.classList.remove('active'));
-      button.classList.add('active');
-      filterStratagems(
-        root,
-        button.dataset.stratTurn,
-        root.querySelector('[data-strat-target]')?.value || '',
-      );
+  const target = root.querySelector('[data-strat-target]');
+  if (target) {
+    target.value = filters.target || '';
+    target.closest('details').open = Boolean(filters.targetOpen);
+    root.querySelectorAll('.strat-details').forEach((panel) => {
+      panel.open =
+        filters.expanded?.includes(panel.closest('article').dataset.stratagemId) || false;
     });
-  });
-  root.querySelector('[data-strat-target]')?.addEventListener('input', (event) => {
-    const selected = root.querySelector('.filter-button.active')?.dataset.stratTurn || 'all';
-    filterStratagems(root, selected, event.target.value);
-  });
+    let turn = filters.turn || 'all';
+    root.querySelectorAll('[data-strat-turn]').forEach((button) => {
+      button.addEventListener('click', () => {
+        turn = button.dataset.stratTurn;
+        filterStratagems(root, turn, target.value);
+      });
+    });
+    target.addEventListener('input', () => filterStratagems(root, turn, target.value));
+    filterStratagems(root, turn, target.value);
+  }
   const input = root.querySelector('#rules-search');
+  if (input && filters.query) {
+    input.value = filters.query;
+    renderSearchResults(root, input.value);
+  }
   input?.addEventListener('input', () => renderSearchResults(root, input.value));
   root.querySelector('[data-search-form]')?.addEventListener('submit', (event) => {
     input.blur();
@@ -429,46 +449,24 @@ export function bindViewEvents(root, actions) {
 
 function filterStratagems(root, turnFilter, targetFilter) {
   const phase = root.querySelector('[data-strat-list]')?.dataset.phase || 'mando';
+  const targetAlreadyUsed = targetWasUsed(targetFilter.trim(), phase);
+  root.querySelectorAll('[data-strat-turn]').forEach((button) => {
+    const active = button.dataset.stratTurn === turnFilter;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
   root.querySelectorAll('[data-stratagem-id]').forEach((card) => {
-    const momentMatch =
-      turnFilter === 'all' ||
-      card.dataset.momento === 'cualquiera' ||
-      card.dataset.momento === turnFilter;
-    const targetAlreadyUsed = targetFilter && targetWasUsed(targetFilter.trim(), phase);
-    const used = card.dataset.used === 'true';
-    const reason = card.querySelector('.stratagem-status');
-    const stratagem = getData().stratagems.estratagemas.find(
-      (item) => item.id === card.dataset.stratagemId,
-    );
-    const insufficient = getState().pm.tu < Number(card.dataset.cost);
-    const actualMomentAllowed =
-      stratagem.momento.tipo === 'cualquiera' || stratagem.momento.tipo === getState().turno;
-    const failures = [];
-    if (used) failures.push('Ya usada en esta fase (15.01).');
-    else if (insufficient) failures.push(`Necesitas ${card.dataset.cost} PM.`);
-    else if (!actualMomentAllowed) {
-      failures.push(
-        getState().turno === 'tu_turno'
-          ? 'Solo puede usarse durante el turno rival.'
-          : 'Solo puede usarse durante tu turno.',
-      );
-    }
-    if (!momentMatch)
-      failures.push(
-        `El filtro requiere ${turnFilter === 'tu_turno' ? 'tu turno' : 'el turno rival'}.`,
-      );
-    if (targetAlreadyUsed)
-      failures.push('Esa unidad ya fue blanco de otra estratagema en esta fase (15.01).');
-    const shouldDim = failures.length > 0;
-    card.classList.toggle('ineligible', shouldDim);
-    card.classList.toggle('used', used);
-    const button = card.querySelector('[data-action="use-stratagem"]');
-    if (button) button.disabled = shouldDim;
-    if (reason) {
-      reason.textContent = failures.join(' ') || 'Disponible';
-      reason.classList.toggle('blocked', failures.length > 0);
-      reason.classList.toggle('ready', failures.length === 0);
-    }
+    card.hidden =
+      turnFilter !== 'all' &&
+      card.dataset.momento !== 'cualquiera' &&
+      card.dataset.momento !== turnFilter;
+    const reason = targetAlreadyUsed
+      ? 'Esta unidad ya fue blanco en esta fase (15.01).'
+      : card.dataset.reason;
+    const status = card.querySelector('.stratagem-status');
+    status.textContent = reason || 'Disponible';
+    status.classList.toggle('ready', !reason);
+    card.querySelector('[data-action="use-stratagem"]').disabled = Boolean(reason);
   });
 }
 

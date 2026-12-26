@@ -1,5 +1,5 @@
 // Service Worker for Offline Support
-const CACHE_NAME = '40k-tactics-v18-phases';
+const CACHE_NAME = '40k-tactics-v19-quick-reference';
 const ASSETS = [
   './',
   './index.html',
