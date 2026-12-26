@@ -423,31 +423,18 @@ small {
   margin-top: -1.4rem;
   gap: 1.25rem;
 }
-[data-current-phase='movimiento'] {
-  --art: url('../images/movimiento.webp');
-}
-[data-current-phase='disparo'] {
-  --art: url('../images/disparo.webp');
-}
-[data-current-phase='carga'] {
-  --art: url('../images/carga.webp');
-}
-[data-current-phase='combate'] {
-  --art: url('../images/combate.webp');
-}
 [data-current-phase='combate'] h1,
 [data-current-phase='disparo'] h1 {
   font-size: clamp(1.95rem, 0.95rem + 5.2vw, 4rem);
 }
 .phase-header {
-  --fade: 24%;
   position: relative;
   margin-inline: calc(-1 * var(--edge));
   background:
-    linear-gradient(90deg, #100f10 var(--fade), #100f10a8 50%, transparent 69%),
-    linear-gradient(0deg, #0d0e1055, transparent 45%),
-    var(--art, url('../images/mando.webp')) right 32% / 77% auto no-repeat,
-    #121113;
+    linear-gradient(90deg, #100f14 47%, #100f14b3 57%, transparent 69%),
+    linear-gradient(0deg, #0d0e1055, transparent 36%),
+    url('../images/marine.webp') right 45% / 54% auto no-repeat,
+    #100f14;
   padding: clamp(1rem, 4vw, 2rem) var(--edge) 0.6rem;
   display: flex;
   flex-direction: column;
@@ -496,18 +483,9 @@ small {
     margin: 0;
     border: 1px solid var(--brass);
     border-radius: 5px;
-    --fade: 32%;
     min-height: clamp(10rem, 22dvh, 13.5rem);
     padding-block: 1rem;
     padding-left: 2.2rem;
-    background-position:
-      center,
-      center,
-      right 27%;
-    background-size:
-      auto,
-      auto,
-      69% auto;
   }
   .phase-header .eyebrow {
     font-size: 1rem;

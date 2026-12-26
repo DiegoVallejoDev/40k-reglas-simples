@@ -1,5 +1,5 @@
 // Service Worker for Offline Support
-const CACHE_NAME = '40k-tactics-v19-quick-reference';
+const CACHE_NAME = '40k-tactics-v20-marine';
 const ASSETS = [
   './',
   './index.html',
@@ -36,11 +36,7 @@ const ASSETS = [
   './images/icon.jpg',
   './fonts/barlow.woff2',
   './fonts/cinzel.woff2',
-  './images/mando.webp',
-  './images/movimiento.webp',
-  './images/disparo.webp',
-  './images/carga.webp',
-  './images/combate.webp',
+  './images/marine.webp',
   './images/warhammer-logo.png',
   './svg/mando.svg',
   './svg/movimiento.svg',
