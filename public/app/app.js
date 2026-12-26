@@ -201,7 +201,6 @@ function handleAction(action, button) {
   }
   if (action === 'end-turn') {
     setTurno(state.turno === 'tu_turno' ? 'turno_rival' : 'tu_turno');
-    setPhase('mando', '08.01');
     announce('Turno actualizado');
     return;
   }

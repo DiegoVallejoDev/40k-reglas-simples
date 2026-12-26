@@ -46,6 +46,17 @@ export function renderRoute(route) {
   return renderDashboard();
 }
 
+function scoreControl(label, value, down, up) {
+  return `<div class="score-control">
+    <span>${label}</span>
+    <div class="score-stepper">
+      <button data-action="${down}" aria-label="Restar uno · ${label}" ${value === 0 ? 'disabled' : ''}>−</button>
+      <strong>${value}</strong>
+      <button data-action="${up}" aria-label="Sumar uno · ${label}">+</button>
+    </div>
+  </div>`;
+}
+
 function renderDashboard() {
   const state = getState();
   const phase = state.fase || 'mando';
@@ -56,36 +67,28 @@ function renderDashboard() {
   );
   return `
     <section class="view dashboard-view">
-      <header class="view-header compact-header">
-        <div><p class="eyebrow">Modo Mesa · Control</p><h1>Marcador</h1></div>
-        <span class="citation">08.02 · 08.03</span>
+      <header class="view-header">
+        <h1>Marcador</h1>
+        <span class="citation">Ronda ${state.ronda} · ${state.turno === 'tu_turno' ? 'Tu turno' : 'Turno rival'}</span>
       </header>
-      <div class="scoreboard" aria-label="Estado actual de la partida">
-        <div class="score-cell"><span>Ronda</span><strong>R${state.ronda}</strong></div>
-        <div class="score-cell"><span>Turno</span><strong>${state.turno === 'tu_turno' ? 'Tú' : 'Rival'}</strong></div>
-        <div class="score-cell"><span>PM</span><strong>${state.pm.tu}</strong></div>
-        <div class="score-cell"><span>PV</span><strong>${state.pv.tu} / ${state.pv.rival}</strong></div>
+      <div class="score-controls">
+        ${scoreControl('Puntos de mando', state.pm.tu, 'pm-down', 'add-pm')}
+        ${scoreControl('Tus puntos de victoria', state.pv.tu, 'vp-tu-down', 'vp-tu-up')}
+        ${scoreControl('Puntos de victoria del rival', state.pv.rival, 'vp-rival-down', 'vp-rival-up')}
       </div>
       <div class="turn-actions">
-        <button class="primary-button" data-action="end-turn">Fin turno</button>
+        <button class="primary-button" data-action="end-turn">Terminar turno</button>
         ${canUndo() ? `<button class="undo-button" data-action="undo">↶ ${escapeHtml(getUndoLabel())}</button>` : ''}
       </div>
-      <div class="score-controls" aria-label="Ajustar puntos">
-        <div class="score-control"><div class="score-control-label"><span>PM</span><strong>${state.pm.tu}</strong></div><div class="score-stepper"><button type="button" data-action="pm-down" aria-label="Restar un punto de mando" ${state.pm.tu === 0 ? 'disabled' : ''}>−</button><button type="button" data-action="add-pm" aria-label="Añadir un punto de mando">+</button></div></div>
-        <div class="score-control"><div class="score-control-label"><span>PV tú</span><strong>${state.pv.tu}</strong></div><div class="score-stepper"><button type="button" data-action="vp-tu-down" aria-label="Restar un punto de victoria propio" ${state.pv.tu === 0 ? 'disabled' : ''}>−</button><button type="button" data-action="vp-tu-up" aria-label="Añadir un punto de victoria propio">+</button></div></div>
-        <div class="score-control"><div class="score-control-label"><span>PV rival</span><strong>${state.pv.rival}</strong></div><div class="score-stepper"><button type="button" data-action="vp-rival-down" aria-label="Restar un punto de victoria rival" ${state.pv.rival === 0 ? 'disabled' : ''}>−</button><button type="button" data-action="vp-rival-up" aria-label="Añadir un punto de victoria rival">+</button></div></div>
-      </div>
-      <article class="dashboard-card current-phase-card">
-        <div class="card-header"><div><p class="eyebrow">Fase actual</p><h2>${escapeHtml(PHASE_LABELS[phase])}</h2></div><a class="primary-button" href="#/fase/${phase}">Abrir fase</a></div>
-        <ol class="active-steps">${visibleSteps
-          .map(
-            (step) =>
-              `<li class="active-step ${step.id === activeStep.id ? 'active' : ''}"><span class="phase-number">${escapeHtml(visibleSteps.indexOf(step) + 1)}</span><span>${escapeHtml(displayLabel(step))}</span><span class="citation">${escapeHtml(step.cita)}</span></li>`,
-          )
-          .join('')}</ol>
-      </article>
+      <a class="dashboard-card card-header" href="#/fase/${phase}">
+        <div>
+          <p class="eyebrow">${PHASE_LABELS[phase]} · Paso ${visibleSteps.indexOf(activeStep) + 1} de ${visibleSteps.length}</p>
+          <h2>${escapeHtml(displayLabel(activeStep))}</h2>
+        </div>
+        ${icon('next')}
+      </a>
       ${warnings.length && state.turno === 'tu_turno' ? `<article class="dashboard-card warning-card"><h2>Acobardamiento pendiente</h2><p>Estas unidades están a mitad de efectivos o por debajo: ${warnings.map((unit) => escapeHtml(unit.nombre)).join(', ')}.</p><span class="citation">08.03</span></article>` : ''}
-      <nav class="quick-links" aria-label="Consultas frecuentes"><a href="#/chuleta">Chuleta</a><a href="#/buscar">Buscar regla</a><a href="#/estratagemas/${phase}">Estratagemas</a></nav>
+      <nav class="quick-links" aria-label="Consultas frecuentes"><a href="#/chuleta">Tablas</a><a href="#/buscar">Buscar regla</a><a href="#/estratagemas/${phase}">Estratagemas</a></nav>
       <button class="reset-button" type="button" data-action="reset-game">Reiniciar marcador</button>
     </section>
   `;

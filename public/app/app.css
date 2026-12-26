@@ -636,52 +636,43 @@ small {
 .confirm-actions {
   justify-content: end;
 }
-.scoreboard,
-.score-controls,
 .table-grid {
   display: grid;
   gap: 0.75rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
 }
-.scoreboard {
-  grid-template-columns: repeat(4, 1fr);
-}
-.score-cell,
-.score-control-label {
+.score-controls {
   display: grid;
-  text-align: center;
-  color: var(--muted);
+  gap: 0.6rem;
 }
-.score-cell strong,
-.score-control strong {
+.score-control,
+.score-stepper,
+.dashboard-card.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.score-control {
+  padding: 0.65rem 0.8rem;
+  font: 600 1.08rem/1.2 var(--label);
+}
+.score-stepper strong {
   color: var(--gold);
+  min-width: 2ch;
+  text-align: center;
   font: 600 1.5rem var(--label);
 }
-.score-stepper {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+.score-stepper button {
+  width: 44px;
+  font-size: 1.4rem;
+  padding: 0;
 }
-.score-stepper button,
 .turn-actions > * {
   flex: auto;
 }
-.active-steps {
-  list-style: none;
-  padding: 0;
-}
-.active-step {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0;
-}
-.active-step .citation {
-  margin-left: auto;
-}
-.active-step.active,
-.phase-number {
-  color: var(--gold);
+.dashboard-card .eyebrow {
+  margin-bottom: 0.4rem;
 }
 .table-card {
   padding: 0;
