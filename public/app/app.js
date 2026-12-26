@@ -1,4 +1,4 @@
-import { loadData, getData, getPhaseRule } from './data.js';
+import { loadData, getData, phaseSequence, PHASE_ORDER, PHASE_LABELS } from './data.js';
 import { navigate, onRouteChange, parseRoute } from './router.js';
 import {
   addPm,
@@ -18,15 +18,6 @@ import {
 import { buildSearchIndex } from './search.js';
 import { bindViewEvents, renderRoute } from './views.js';
 import { closeSheets, initSheets } from './sheets.js';
-
-const PHASE_ORDER = ['mando', 'movimiento', 'disparo', 'carga', 'combate'];
-const PHASE_NAMES = {
-  mando: 'Mando',
-  movimiento: 'Movimiento',
-  disparo: 'Disparo',
-  carga: 'Carga',
-  combate: 'Combate',
-};
 
 const viewRoot = document.getElementById('view-root');
 const liveRegion = document.getElementById('live-region');
@@ -100,7 +91,7 @@ function setupGlobalEvents() {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !secondaryNav.hidden) closeMenu();
     if (event.target.matches('input, textarea, select')) return;
-    const phases = ['mando', 'movimiento', 'disparo', 'carga', 'combate'];
+    if (resetDialog.open || document.getElementById('app').inert) return;
     if (
       !event.ctrlKey &&
       !event.altKey &&
@@ -109,7 +100,7 @@ function setupGlobalEvents() {
       event.key >= '1' &&
       event.key <= '5'
     ) {
-      navigate(`fase/${phases[Number(event.key) - 1]}`);
+      navigate(`fase/${PHASE_ORDER[Number(event.key) - 1]}`);
     }
   });
   resetDialog.addEventListener('close', () => {
@@ -166,41 +157,33 @@ function render(options = { focus: true }) {
 
 function handleAction(action, button) {
   const state = getState();
-  if (action === 'open-stratagems') {
-    navigate(`estratagemas/${button.dataset.phase}`);
-    return;
-  }
   if (action === 'select-step') {
-    const phase = currentRoute?.params[0] || state.fase || 'mando';
-    setPhase(phase, button.dataset.step);
-    announce('Paso activo actualizado');
+    if (state.paso === button.dataset.step) {
+      const panel = document.getElementById(button.getAttribute('aria-controls'));
+      panel.hidden = !panel.hidden;
+      button.setAttribute('aria-expanded', String(!panel.hidden));
+    } else {
+      selectStep(state.fase, button.dataset.step);
+    }
     return;
   }
   if (action === 'advance-step') {
     const phase = button.dataset.phase || currentRoute?.params[0] || state.fase || 'mando';
-    const steps = getPhaseRule(phase)?.pasos || [];
+    const steps = phaseSequence(phase, getMode());
     const currentIndex = steps.findIndex((step) => step.id === state.paso);
-    const activeIndex = currentIndex < 0 ? 0 : currentIndex;
-    const nextStep = steps[Math.min(activeIndex + 1, steps.length - 1)] || steps[0];
-    if (activeIndex >= steps.length - 1) {
+    const nextStep = steps[currentIndex + 1];
+    if (!nextStep) {
       if (phase === 'combate') {
         navigate('dashboard');
         announce('Fase completada. Marcador abierto para terminar el turno.');
       } else {
         const nextPhase = PHASE_ORDER[PHASE_ORDER.indexOf(phase) + 1] || 'mando';
         navigate(`fase/${nextPhase}`);
-        announce(`Fase completada. Fase activa: ${PHASE_NAMES[nextPhase]}.`);
+        announce(`Fase completada. Fase activa: ${PHASE_LABELS[nextPhase]}.`);
       }
       return;
     }
-    if (nextStep) {
-      setPhase(phase, nextStep.id);
-      announce(
-        nextStep.id === state.paso
-          ? 'Ya estás en el último paso de la fase'
-          : `Paso activo: ${nextStep.titulo || nextStep.nombre}`,
-      );
-    }
+    selectStep(phase, nextStep.id);
     return;
   }
   if (action === 'end-turn') {
@@ -261,18 +244,22 @@ function handleAction(action, button) {
   }
 }
 
-function phaseRuleId(phase) {
-  return (
-    { mando: '08', movimiento: '09', disparo: '10', carga: '11', combate: '12' }[phase] || '08'
-  );
+function selectStep(phase, stepId) {
+  setPhase(phase, stepId);
+  const active = viewRoot.querySelector('.step-item.active');
+  active.querySelector('button').focus({ preventScroll: true });
+  active.scrollIntoView({ block: 'nearest' });
 }
 
 function syncPhaseFromRoute(phase) {
   const state = getState();
-  const ruleId = phaseRuleId(phase);
-  if (state.fase !== phase || !state.paso?.startsWith(`${ruleId}.`)) {
-    setPhase(phase, `${ruleId}.01`);
-  }
+  const steps = phaseSequence(phase, getMode());
+  // A saved reference from the previous layout may now belong to another step.
+  const step =
+    steps.find(
+      (item) => item.id === state.paso || item.options.some((option) => option.id === state.paso),
+    ) || steps[0];
+  if (state.fase !== phase || state.paso !== step.id) setPhase(phase, step.id);
 }
 
 function getFocusDescriptor() {

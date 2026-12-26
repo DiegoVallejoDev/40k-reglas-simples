@@ -5,7 +5,9 @@ import {
   getNode,
   getPhaseRule,
   getTable,
-  getAllNodes,
+  PHASE_LABELS,
+  PHASE_ORDER,
+  phaseSequence,
   isRenderable,
 } from './data.js';
 import {
@@ -21,14 +23,6 @@ import { getHistory, remember, search } from './search.js';
 function icon(name) {
   return `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
 }
-
-const PHASE_LABELS = {
-  mando: 'Mando',
-  movimiento: 'Movimiento',
-  disparo: 'Disparo',
-  carga: 'Carga',
-  combate: 'Combate',
-};
 
 const PHASE_TABLES = {
   mando: ['acobardamiento'],
@@ -54,8 +48,7 @@ export function renderRoute(route) {
 function renderDashboard() {
   const state = getState();
   const phase = state.fase || 'mando';
-  const phaseRule = getPhaseRule(phase) || getPhaseRule('mando');
-  const visibleSteps = phaseRule.pasos.filter((step) => isRenderable(step, getMode()));
+  const visibleSteps = phaseSequence(phase, getMode());
   const warnings = state.unidades.filter(
     (unit) => unit.efectivos && unit.bajas >= Math.ceil(unit.efectivos / 2),
   );
@@ -85,7 +78,7 @@ function renderDashboard() {
         <ol class="active-steps">${visibleSteps
           .map(
             (step) =>
-              `<li class="active-step ${step.id === state.paso ? 'active' : ''}"><span class="phase-number">${escapeHtml(step.id.split('.').at(-1))}</span><span>${escapeHtml(displayLabel(step))}</span><span class="citation">${escapeHtml(step.cita)}</span></li>`,
+              `<li class="active-step ${step.id === state.paso ? 'active' : ''}"><span class="phase-number">${escapeHtml(visibleSteps.indexOf(step) + 1)}</span><span>${escapeHtml(displayLabel(step))}</span><span class="citation">${escapeHtml(step.cita)}</span></li>`,
           )
           .join('')}</ol>
       </article>
@@ -100,10 +93,10 @@ function renderPhase(phase) {
   const label = PHASE_LABELS[phase] || PHASE_LABELS.mando;
   const rule = getPhaseRule(phase) || getPhaseRule('mando');
   const state = getState();
-  const visibleSteps = rule.pasos.filter((step) => isRenderable(step, getMode()));
+  const visibleSteps = phaseSequence(phase, getMode());
   const activeStep = visibleSteps.find((step) => step.id === state.paso) || visibleSteps[0];
-  const finalStep = visibleSteps.at(-1);
-  const isFinalStep = activeStep?.id === finalStep?.id;
+  const activeIndex = visibleSteps.indexOf(activeStep);
+  const isFinalStep = activeIndex === visibleSteps.length - 1;
   const advanceLabel = isFinalStep
     ? phase === 'combate'
       ? 'Abrir marcador'
@@ -116,39 +109,34 @@ function renderPhase(phase) {
   return `
     <section class="view phase-view" data-current-phase="${phase}">
       <header class="phase-header">
-        <p class="eyebrow">Fase ${Object.keys(PHASE_LABELS).indexOf(phase) + 1} de 5</p>
+        <p class="eyebrow">Fase ${PHASE_ORDER.indexOf(phase) + 1} de 5</p>
         <h1>${label}</h1>
         <a class="rule-link" href="#/regla/${rule.id}">${icon('book')} Regla ${rule.cita} · pág. ${rule.pagina}</a>
       </header>
       ${getMode() === 'estudio' ? `<p class="phase-brief">${escapeHtml(rule.texto)}</p>` : ''}
-      <div class="phase-command-bar">
-        <div class="current-step-label"><span>Paso activo</span><strong>${escapeHtml(displayLabel(activeStep))}</strong></div>
-        <div class="phase-actions"><button class="primary-button" data-action="advance-step" data-phase="${phase}">${advanceLabel}</button><button class="secondary-button" data-action="open-stratagems" data-phase="${phase}">Estratagemas</button></div>
-      </div>
-      ${renderFormulas(phase)}
-      <ol class="phase-steps">
-        ${visibleSteps.map((step) => renderStep(step, state.paso)).join('')}
-      </ol>
-      ${tables.length ? `<section class="table-grid phase-tables"><h2>Chuleta de fase</h2>${tables.map(renderTable).join('')}</section>` : ''}
-      <section class="phase-tools"><strong>Claves de la fase</strong>${chips.map((ability) => `<button type="button" class="chip" data-ref="${escapeAttr(ability.id)}">${escapeHtml(displayLabel(ability))}</button>`).join('')}</section>
-    </section>
-  `;
-}
-
-function renderFormulas(phase) {
-  const formulas = getData().formulas?.fases?.[phase];
-  if (!formulas) return '';
-  return `
-    <section class="formula-summary" data-phase="${escapeAttr(phase)}" aria-labelledby="formula-summary-title">
-      <div class="formula-summary-header">
-        <div>
-          <p class="eyebrow">Secuencia y cálculos</p>
-          <h2 id="formula-summary-title">Consulta rápida</h2>
-        </div>
-        <p class="formula-sequence">${escapeHtml(formulas.resumen)}</p>
-      </div>
-      <div class="formula-list">
-        ${formulas.formulas.map(renderFormula).join('')}
+      <div class="phase-layout">
+        <section class="sequence">
+          <h2 class="chapter-heading">${icon('steps')} Secuencia <span class="progress">Paso ${activeIndex + 1} de ${visibleSteps.length}</span></h2>
+          <ol class="phase-steps">
+            ${visibleSteps.map((step, index) => renderStep(step, index, activeIndex)).join('')}
+          </ol>
+          <div class="phase-actions">
+            <button class="primary-button" data-action="advance-step" data-phase="${phase}">${advanceLabel} ${icon('arrow')}</button>
+            <a class="secondary-button" href="#/estratagemas/${phase}">${icon('cards')} Estratagemas</a>
+          </div>
+        </section>
+        <section class="reference">
+          <h2 class="chapter-heading">${icon('dice')} Consulta rápida</h2>
+          <div class="formula-list">
+            ${getData().formulas.fases[phase].formulas.map(renderFormula).join('')}
+          </div>
+          <div class="table-links">
+            ${tables.map((table) => `<button type="button" data-ref="${table.id}">${icon('book')} ${escapeHtml(table.nombre)} ${icon('next')}</button>`).join('')}
+          </div>
+          <details class="phase-tools"><summary>Habilidades de la fase</summary>
+            <div class="ability-list">${chips.map((ability) => `<button type="button" class="chip" data-ref="${escapeAttr(ability.id)}">${escapeHtml(displayLabel(ability))}</button>`).join('')}</div>
+          </details>
+        </section>
       </div>
     </section>
   `;
@@ -164,19 +152,30 @@ function renderFormula(formula) {
     .join('');
   return `
     <article class="formula-tile">
-      <button class="formula-main" type="button" data-ref="${escapeAttr(formula.cita)}" aria-label="Consultar ${escapeAttr(formula.titulo)}">
+      <button class="formula-main" type="button" data-ref="${escapeAttr(formula.cita)}">
         <span class="formula-title">${escapeHtml(formula.titulo)}</span>
         <strong class="formula-expression">${escapeHtml(formula.formula)}</strong>
-        <span class="citation">${escapeHtml(formula.cita)} · pág. ${escapeHtml(formula.pagina)}</span>
+        ${icon('next')}
       </button>
       ${references ? `<div class="formula-links"><span>Ver también:</span>${references}</div>` : ''}
     </article>
   `;
 }
 
-function renderStep(step, currentStep) {
-  const active = step.id === currentStep;
-  return `<li class="step-item ${active ? 'active' : ''}"><button class="step-card" type="button" data-action="select-step" data-step="${escapeAttr(step.id)}" aria-pressed="${active}"><span class="step-index">${escapeHtml(step.id.split('.').at(-1))}</span><span class="step-copy"><strong>${escapeHtml(displayLabel(step))}</strong><span>${escapeHtml(step.texto)}</span></span><span class="citation">${escapeHtml(step.cita)}</span></button></li>`;
+function renderStep(step, index, activeIndex) {
+  const active = index === activeIndex;
+  const title = displayLabel(step).replace(/de la fase de .+$/, 'de la fase');
+  return `
+    <li class="step-item ${active ? 'active' : ''}">
+      <button class="step-toggle" type="button" data-action="select-step" data-step="${step.id}" aria-expanded="${active}" aria-controls="step-${index}">
+        <span class="step-index">${index + 1}</span>${escapeHtml(title)}${icon('next')}
+      </button>
+      <div class="step-body" id="step-${index}" ${active ? '' : 'hidden'}>
+        <p>${escapeHtml(step.texto)}</p>
+        ${step.options.length ? `<div class="ability-list">${step.options.map((item) => `<button class="chip" data-ref="${item.id}">${escapeHtml(displayLabel(item))}</button>`).join('')}</div>` : ''}
+        ${getMode() === 'estudio' ? `<a class="rule-link" href="#/regla/${step.id}">${icon('book')} Regla ${step.cita} · pág. ${step.pagina}</a>` : ''}
+      </div>
+    </li>`;
 }
 
 function renderStudyStep(step) {
@@ -184,11 +183,18 @@ function renderStudyStep(step) {
 }
 
 function renderTable(table) {
+  return `<article class="table-card"><div class="card-header"><h3>${escapeHtml(table.nombre)}</h3><span class="citation">${escapeHtml(table.cita)}</span></div>${renderTableBody(table)}</article>`;
+}
+
+export function renderTableBody(table) {
+  if (table.pasos) {
+    return `<div class="table-steps">${table.pasos.map((step) => `<p>${escapeHtml(step)}</p>`).join('')}</div>`;
+  }
   const rows = table.filas || [];
   const columns = Object.entries(table.columnas || {}).filter(([key]) =>
     rows.some((row) => key in row),
   );
-  return `<article class="table-card"><div class="card-header"><h3>${escapeHtml(table.nombre)}</h3><span class="citation">${escapeHtml(table.cita)}</span></div>${rows.length ? `<div class="table-scroll" tabindex="0" role="region" aria-label="${escapeAttr(table.nombre)}"><table><thead><tr>${columns.map(([, label]) => `<th scope="col">${escapeHtml(label)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${columns.map(([key]) => `<td>${escapeHtml(row[key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}${table.nota ? `<p class="source-line">${escapeHtml(table.nota)}</p>` : ''}</article>`;
+  return `${rows.length ? `<div class="table-scroll" tabindex="0" role="region" aria-label="${escapeAttr(table.nombre)}"><table><thead><tr>${columns.map(([, label]) => `<th scope="col">${escapeHtml(label)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${columns.map(([key]) => `<td>${escapeHtml(row[key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}${table.nota ? `<p class="source-line">${escapeHtml(table.nota)}</p>` : ''}`;
 }
 
 function renderStratagems(phase) {

@@ -34,7 +34,7 @@ export async function loadData() {
 function indexData(nodes, type) {
   nodes.forEach((node) => {
     nodeIndex.set(node.id, { ...node, tipo: type });
-    if (Array.isArray(node.pasos)) indexData(node.pasos, 'paso');
+    if (type === 'regla' && Array.isArray(node.pasos)) indexData(node.pasos, 'paso');
     if (Array.isArray(node.filas)) {
       node.filas.forEach((row) => nodeIndex.set(row.id, { ...row, tipo: 'fila' }));
     }
@@ -87,6 +87,36 @@ export function displayTypeLabel(type, plural = false) {
 
 export function getData() {
   return dataCache;
+}
+
+export const PHASE_LABELS = {
+  mando: 'Mando',
+  movimiento: 'Movimiento',
+  disparo: 'Disparo',
+  carga: 'Carga',
+  combate: 'Combate',
+};
+export const PHASE_ORDER = Object.keys(PHASE_LABELS);
+
+// These paragraphs explain choices within a step, not additional turns in the sequence.
+const STEP_OPTIONS = {
+  '09.02': ['09.04', '09.05', '09.06', '09.07'],
+  10.02: ['10.04', '10.05', '10.06', '10.07'],
+  11.02: ['11.04'],
+  12.02: ['12.03'],
+  12.04: ['12.05', '12.06'],
+  12.07: ['12.08'],
+};
+
+export function phaseSequence(phase, mode) {
+  const steps = getPhaseRule(phase).pasos.filter((step) => isRenderable(step, mode));
+  const options = Object.values(STEP_OPTIONS).flat();
+  return steps
+    .filter((step) => !options.includes(step.id))
+    .map((step) => ({
+      ...step,
+      options: steps.filter((item) => STEP_OPTIONS[step.id]?.includes(item.id)),
+    }));
 }
 
 export function getPhaseRule(phase) {

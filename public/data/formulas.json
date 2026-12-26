@@ -5,7 +5,7 @@
       "formulas": [
         {
           "id": "formula:mando-pm",
-          "titulo": "+1 PM a cada jugador",
+          "titulo": "Cada jugador recibe",
           "formula": "+1 PM",
           "cita": "08.02",
           "pagina": 30
@@ -13,14 +13,14 @@
         {
           "id": "formula:mando-acobardamiento",
           "titulo": "Acobardamiento",
-          "formula": "2D6 ≥ L · éxito si iguala o supera L",
+          "formula": "2D6 ≥ L",
           "cita": "08.03",
           "pagina": 30,
           "ver_tambien": ["01.06", "01.07"]
         },
         {
           "id": "formula:mando-acobardada",
-          "titulo": "Acobardada",
+          "titulo": "Unidad acobardada",
           "formula": "CO = «-»",
           "cita": "01.07",
           "pagina": 9
