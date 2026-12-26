@@ -17,6 +17,7 @@ import {
   canUndo,
   getUndoLabel,
   targetWasUsed,
+  VALOR_INSENSATO,
   wasStratagemUsed,
 } from './state.js';
 import { getHistory, remember, search } from './search.js';
@@ -236,8 +237,12 @@ function renderStratagem(stratagem, phase) {
   const insufficient = state.pm.tu < stratagem.pm;
   const momentAllowed =
     stratagem.momento.tipo === 'cualquiera' || stratagem.momento.tipo === state.turno;
+  const usedReason =
+    stratagem.id === VALOR_INSENSATO
+      ? 'Ya usada en esta batalla (15.04).'
+      : 'Ya usada en esta fase (15.01).';
   const reason = used
-    ? 'Ya usada en esta fase (15.01).'
+    ? usedReason
     : insufficient
       ? `Necesitas ${stratagem.pm} PM.`
       : !momentAllowed

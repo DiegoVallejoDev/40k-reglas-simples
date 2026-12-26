@@ -3,6 +3,7 @@ const MODE_KEY = '40k-11e-mode';
 const MARKER_KEY = '40k-11e-marker-expanded';
 const LAST_PHASE_KEY = '40k-11e-last-phase';
 const MAX_UNDO_EVENTS = 20;
+export const VALOR_INSENSATO = 'strat:valor-insensato';
 
 const DEFAULT_STATE = {
   ronda: 1,
@@ -78,7 +79,10 @@ export function setTurno(turno) {
   commit('cambiar_turno', { turno }, () => {
     if (state.turno === 'turno_rival' && turno === 'tu_turno') state.ronda += 1;
     state.turno = turno;
-    state.usos = [];
+    // Valor insensato lasts the battle (15.04), but its target lock lasts one phase.
+    state.usos = state.usos
+      .filter((use) => use.stratagemId === VALOR_INSENSATO)
+      .map((use) => ({ ...use, target: null }));
     state.fase = 'mando';
     state.paso = '08.01';
     localStorage.setItem(LAST_PHASE_KEY, state.fase);
@@ -114,7 +118,7 @@ export function changeVp(jugador = 'tu', amount = 1) {
 
 export function spendPm(amount, stratagemId, phase, target, stratagemName) {
   const jugador = 'tu';
-  if (state.pm.tu < amount) return false;
+  if (state.pm.tu < amount || wasStratagemUsed(stratagemId, phase)) return false;
   commit('gastar_pm', { amount, stratagemId, phase, target, jugador, stratagemName }, () => {
     state.pm.tu -= amount;
     state.usos.push({ stratagemId, phase, target, jugador, at: Date.now() });
@@ -156,7 +160,10 @@ export function undo() {
 }
 
 export function wasStratagemUsed(stratagemId, phase) {
-  return state.usos.some((use) => use.stratagemId === stratagemId && use.phase === phase);
+  return state.usos.some(
+    (use) =>
+      use.stratagemId === stratagemId && (stratagemId === VALOR_INSENSATO || use.phase === phase),
+  );
 }
 
 export function targetWasUsed(target, phase) {
