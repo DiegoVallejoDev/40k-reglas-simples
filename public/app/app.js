@@ -50,7 +50,6 @@ async function init() {
       syncPhaseFromRoute(initialRoute.params[0] || 'mando');
     }
     subscribe(() => {
-      updateHeader();
       if (loaded) render({ focus: false });
     });
     loaded = true;
@@ -96,7 +95,10 @@ function setupGlobalEvents() {
     secondaryNav.hidden = true;
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !secondaryNav.hidden) closeMenu();
+    if (event.key === 'Escape' && !secondaryNav.hidden) {
+      closeMenu();
+      menuButton.focus();
+    }
     if (event.target.matches('input, textarea, select')) return;
     if (resetDialog.open || document.getElementById('app').inert) return;
     if (
@@ -140,6 +142,7 @@ function setupGlobalEvents() {
     });
   }
   onRouteChange((route) => {
+    closeMenu();
     currentRoute = route;
     closeSheets();
     if (route.name === 'fase') {

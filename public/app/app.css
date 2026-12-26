@@ -33,7 +33,7 @@
     sans-serif;
   color: var(--bone);
   background: var(--bg);
-  scroll-padding-block: 4.5rem calc(var(--bottom) + 1rem);
+  scroll-padding-block: calc(5rem + env(safe-area-inset-top)) calc(var(--bottom) + 1rem);
 }
 * {
   box-sizing: border-box;
@@ -187,7 +187,8 @@ small {
 
 /* Match status and navigation */
 .app-header {
-  position: relative;
+  position: sticky;
+  top: 0;
   background: #101114;
   border-bottom: 1px solid var(--line);
   padding-top: env(safe-area-inset-top);
@@ -293,7 +294,8 @@ small {
   border-top: 1px solid var(--line);
 }
 .game-status {
-  border-top: 1px solid var(--line);
+  background: #111215;
+  border-bottom: 1px solid var(--line);
   min-height: 44px;
   justify-content: space-between;
   font: 600 1rem var(--label);
@@ -706,7 +708,7 @@ tr:nth-child(even) {
 }
 .filter-button {
   flex: 1;
-  min-height: 40px;
+  min-height: 44px;
 }
 .target-filter {
   padding: 0.65rem 1rem;

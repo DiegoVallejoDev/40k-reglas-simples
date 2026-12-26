@@ -25,7 +25,7 @@ function clone(value) {
 
 function loadState() {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
     return {
       ...clone(DEFAULT_STATE),
       ...stored,
