@@ -598,6 +598,14 @@ small {
   border-radius: 6px;
   padding: 1rem;
 }
+.study-view,
+.search-view,
+.dashboard-view,
+.stratagem-view,
+.view:has(.study-grid) {
+  max-width: 44rem;
+  margin-inline: auto;
+}
 .study-grid {
   padding: 0;
 }
@@ -775,7 +783,30 @@ summary {
   margin-right: 0.6rem;
   color: var(--gold);
 }
+.phase-brief,
+.search-history {
+  max-width: 44rem;
+}
+.phase-brief .quick-links,
+.search-history .quick-links {
+  margin-top: 0.7rem;
+}
+.search-history .quick-links {
+  width: 100%;
+}
+.quick-links a {
+  color: var(--gold);
+  font-size: 0.97rem;
+}
+.search-result strong,
+.search-result-type {
+  display: block;
+}
 .search-result-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   margin-top: 0.4rem;
   font-size: 0.94rem;
   color: #d2d0cd;

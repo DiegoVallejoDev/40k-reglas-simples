@@ -110,6 +110,10 @@ function setupGlobalEvents() {
       navigate(`fase/${PHASE_ORDER[Number(event.key) - 1]}`);
     }
   });
+  document.querySelector('.phase-bar').addEventListener('click', (event) => {
+    const link = event.target.closest('a');
+    if (link && link.hash === location.hash) window.scrollTo(0, 0);
+  });
   resetDialog.addEventListener('close', () => {
     if (resetDialog.returnValue === 'confirm') {
       reset();
@@ -156,7 +160,9 @@ function render(options = { focus: true }) {
   updateHeader();
   if (options.focus) {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    document.getElementById('main-content').focus({ preventScroll: true });
+    const focusTarget =
+      document.getElementById('rules-search') || document.getElementById('main-content');
+    focusTarget.focus({ preventScroll: true });
   } else {
     restoreFocus(focused);
   }

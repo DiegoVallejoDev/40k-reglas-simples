@@ -1,4 +1,4 @@
-import { getAllNodes } from './data.js';
+import { displayLabel, getAllNodes, isRenderable } from './data.js';
 
 let index = [];
 const HISTORY_KEY = '40k-11e-search-history';
@@ -13,6 +13,7 @@ function normalize(value) {
 
 function searchableText(node) {
   return [
+    node.cita,
     node.titulo,
     node.nombre,
     node.etiqueta,
@@ -23,24 +24,34 @@ function searchableText(node) {
     node.efecto,
     node.restricciones,
     node.nota,
+    ...(node.tipo === 'tabla' ? node.pasos || [] : []),
+    ...(node.filas || []).flatMap((row) => Object.keys(node.columnas).map((key) => row[key])),
   ]
     .filter(Boolean)
     .join(' ');
 }
 
 export function buildSearchIndex() {
-  index = getAllNodes().map((node) => ({
-    node,
-    text: normalize(searchableText(node)),
-  }));
+  index = getAllNodes()
+    .filter((node) => node.tipo !== 'fila')
+    .map((node) => ({
+      node,
+      label: normalize(displayLabel(node)),
+      text: normalize(searchableText(node)),
+    }));
 }
 
 export function search(query, mode = 'mesa') {
   const normalized = normalize(query).trim();
   if (!normalized) return [];
+  function rank({ node, label }) {
+    if (label === normalized || node.cita === normalized) return 0;
+    if (label.includes(normalized)) return 1;
+    return 2;
+  }
   return index
-    .filter(({ node, text }) => mode === 'estudio' || !node.no_confirmado)
-    .filter(({ text }) => text.includes(normalized))
+    .filter(({ node, text }) => isRenderable(node, mode) && text.includes(normalized))
+    .sort((a, b) => rank(a) - rank(b))
     .map(({ node }) => node);
 }
 

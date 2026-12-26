@@ -115,7 +115,18 @@ function renderPhase(phase) {
         <h1>${label}</h1>
         <a class="rule-link" href="#/regla/${rule.id}">${icon('book')} Regla ${rule.cita} · pág. ${rule.pagina}</a>
       </header>
-      ${getMode() === 'estudio' ? `<p class="phase-brief">${escapeHtml(rule.texto)}</p>` : ''}
+      ${
+        getMode() === 'estudio'
+          ? `
+        <div class="phase-brief">
+          <p>${escapeHtml(rule.texto)}</p>
+          <nav class="quick-links" aria-label="Aprender a jugar">
+            <a href="#/estudio">${icon('book')} Índice de reglas</a>
+            <a href="#/glosario">Glosario</a>
+          </nav>
+        </div>`
+          : ''
+      }
       <div class="phase-layout">
         <section class="sequence">
           <h2 class="chapter-heading">${icon('steps')} Secuencia <span class="progress">Paso ${activeIndex + 1} de ${visibleSteps.length}</span></h2>
@@ -252,7 +263,7 @@ function renderStratagem(stratagem, phase) {
 }
 
 function renderCheatSheet() {
-  return `<section class="view"><header class="view-header"><div><p class="eyebrow">Modo Mesa · Referencia</p><h1>Chuleta</h1></div><span class="citation">05 · 13 · 14 · 20</span></header><div class="table-grid">${getData()
+  return `<section class="view"><header class="view-header"><div><p class="eyebrow">Referencia</p><h1>Tablas de consulta</h1></div><span class="citation">05 · 13 · 14 · 20</span></header><div class="table-grid">${getData()
     .tables.tablas.filter((table) => isRenderable(table, getMode()))
     .map(renderTable)
     .join('')}</div></section>`;
@@ -263,35 +274,89 @@ function renderSearch() {
   const suggestions = history.length
     ? history
     : ['cobertura', 'herir', 'salvación', 'acobardamiento', 'carga'];
-  return `<section class="view search-view"><header class="view-header compact-header"><div><p class="eyebrow">Búsqueda global</p><h1>Buscar</h1></div></header><form class="search-form" data-search-form><label class="sr-only" for="rules-search">Buscar en las reglas</label><input class="search-input" id="rules-search" name="query" placeholder="Cobertura, herir, estratagema…" autocomplete="off" inputmode="search" enterkeyhint="search" /><button class="primary-button" type="submit">Buscar</button></form><div class="search-history" aria-label="${history.length ? 'Búsquedas recientes' : 'Búsquedas sugeridas'}"><span class="eyebrow">${history.length ? 'Recientes' : 'Sugeridas'}</span>${suggestions
-    .map(
-      (term) =>
-        `<button class="chip" type="button" data-history="${escapeAttr(term)}">${escapeHtml(term)}</button>`,
-    )
-    .join(
-      '',
-    )}</div><div class="search-groups" data-search-results><p class="empty-state">Escribe una duda o toca una sugerencia para consultar el texto literal.</p></div></section>`;
+  return `
+    <section class="view search-view">
+      <header class="view-header"><h1>Buscar reglas</h1></header>
+      <form class="search-form" data-search-form>
+        <label class="sr-only" for="rules-search">Palabra o número de regla</label>
+        <input type="search" class="search-input" id="rules-search" name="query" placeholder="Ej. cobertura, 08.03…" autocomplete="off" enterkeyhint="search" />
+        <button class="primary-button" type="submit">Buscar</button>
+      </form>
+      <div class="search-history">
+        <span class="eyebrow">${history.length ? 'Recientes' : 'Sugeridas'}</span>
+        ${suggestions.map((term) => `<button class="chip" type="button" data-history="${escapeAttr(term)}">${escapeHtml(term)}</button>`).join('')}
+        <nav class="quick-links" aria-label="Explorar reglas">
+          <a href="#/chuleta">Tablas de consulta</a>
+          <a href="#/estudio">Índice de reglas</a>
+          <a href="#/glosario">Glosario</a>
+        </nav>
+      </div>
+      <div class="search-groups" data-search-results></div>
+    </section>`;
 }
 
 function renderStudyIndex() {
-  if (getMode() !== 'estudio') {
-    return '<section class="empty-state"><h1>Modo Estudio</h1><p>Activa el Modo Estudio para leer el índice completo.</p></section>';
-  }
-  const sections = getData().rules.reglas.filter((section) => isRenderable(section, 'estudio'));
-  return `<section class="view"><header class="view-header"><div><p class="eyebrow">Modo Estudio · Índice</p><h1>Índice de reglas</h1></div><span class="citation">01–24</span></header><div class="study-grid">${sections.map((section) => `<article class="study-section"><a href="#/regla/${section.id}"><strong>${escapeHtml(section.cita)} · ${escapeHtml(displayLabel(section))}</strong><span class="citation">pág. ${section.pagina}</span></a></article>`).join('')}</div><div class="study-grid study-only">${getData()
-    .rules.no_confirmados.map(
-      (node) =>
-        `<article class="unconfirmed-block"><div class="unconfirmed-label">Sin confirmar en las fuentes</div><strong>${escapeHtml(displayLabel(node))}</strong><p>${escapeHtml(node.nota)}</p></article>`,
-    )
-    .join('')}</div></section>`;
+  const sections = getData().rules.reglas.filter((section) => isRenderable(section, getMode()));
+  const basics = ['01.05', '01.04', '02.02', '07.02'];
+  return `
+    <section class="view">
+      <header class="view-header"><h1>Índice de reglas</h1></header>
+      <section>
+        <h2 class="chapter-heading">${icon('book')} Primera partida</h2>
+        <div class="ability-list">
+          ${basics.map((id) => `<button class="chip" data-ref="${id}">${escapeHtml(displayLabel(getNode(id)))}</button>`).join('')}
+        </div>
+      </section>
+      <div class="study-grid">
+        ${sections
+          .map(
+            (section) => `
+          <article class="study-section">
+            <a href="#/regla/${section.id}">
+              <span>${escapeHtml(section.id)} · ${escapeHtml(displayLabel(section))}</span>
+              <span class="citation">pág. ${section.pagina}</span>
+            </a>
+          </article>`,
+          )
+          .join('')}
+      </div>
+      ${
+        getMode() === 'estudio'
+          ? `
+        <details class="target-filter">
+          <summary>Contenido sin confirmar</summary>
+          ${getData()
+            .rules.no_confirmados.map(
+              (node) =>
+                `<article class="unconfirmed-block"><strong>${escapeHtml(displayLabel(node))}</strong><p>${escapeHtml(node.nota)}</p></article>`,
+            )
+            .join('')}
+        </details>`
+          : ''
+      }
+    </section>`;
 }
 
 function renderGlossary() {
-  if (getMode() !== 'estudio') {
-    return '<section class="empty-state"><h1>Glosario</h1><p>Activa el Modo Estudio para consultar habilidades y claves.</p></section>';
-  }
   const data = getData();
-  return `<section class="view"><header class="view-header"><div><p class="eyebrow">Modo Estudio · Glosario</p><h1>Glosario</h1></div><span class="citation">24 · 02.05</span></header><div class="study-grid">${data.abilities.habilidades.map((node) => `<article class="study-section"><button class="chip" data-ref="${escapeAttr(node.id)}">${escapeHtml(displayLabel(node))}</button><span class="citation">${node.cita}</span></article>`).join('')}${data.keywords.claves.map((node) => `<article class="study-section"><button class="chip" data-ref="${escapeAttr(node.id)}">${escapeHtml(displayLabel(node))}</button><span class="citation">${node.cita}</span>${node.no_confirmado ? `<div class="unconfirmed-block"><div class="unconfirmed-label">Sin confirmar en las fuentes</div><p>${escapeHtml(node.nota)}</p></div>` : ''}</article>`).join('')}</div></section>`;
+  const terms = [...data.abilities.habilidades, ...data.keywords.claves]
+    .filter((node) => isRenderable(node, getMode()))
+    .sort((a, b) => displayLabel(a).localeCompare(displayLabel(b), 'es'));
+  return `<section class="view">
+    <header class="view-header"><h1>Glosario</h1></header>
+    <div class="study-grid">
+      ${terms
+        .map(
+          (node) => `<div class="study-section">
+        <button type="button" data-ref="${escapeAttr(node.id)}">
+          ${escapeHtml(displayLabel(node))}
+          <span class="citation">${node.no_confirmado ? 'Sin confirmar' : escapeHtml(node.cita)}</span>
+        </button>
+      </div>`,
+        )
+        .join('')}
+    </div>
+  </section>`;
 }
 
 function renderFullRule(id) {
@@ -301,13 +366,14 @@ function renderFullRule(id) {
   if (section.no_confirmado && getMode() !== 'estudio') {
     return '<section class="empty-state"><h1>Contenido no disponible en Modo Mesa</h1><p>Esta afirmación no está confirmada en las fuentes suministradas.</p></section>';
   }
+  if (section.tipo === 'tabla') return renderTable(section);
   if (!section.pasos) {
-    return `<section class="view study-view"><header class="view-header"><div><p class="eyebrow">Modo Estudio · ${escapeHtml(displayTypeLabel(section.tipo || 'regla'))}</p><h1>${escapeHtml(displayLabel(section))}</h1></div><span class="citation">${escapeHtml(section.cita || 'Sin cita')} · pág. ${section.pagina || '—'}</span></header><p>${escapeHtml(section.texto || section.definicion || section.nota || '')}</p></section>`;
+    return `<section class="view study-view"><header class="view-header"><div><p class="eyebrow">${escapeHtml(displayTypeLabel(section.tipo || 'regla'))}</p><h1>${escapeHtml(displayLabel(section))}</h1></div><span class="citation">${escapeHtml(section.cita || 'Sin cita')} · pág. ${section.pagina || '—'}</span></header><p>${escapeHtml(section.texto || section.definicion || section.nota || '')}</p></section>`;
   }
-  return `<section class="view study-view"><header class="view-header"><div><p class="eyebrow">Modo Estudio · ${escapeHtml(displayTypeLabel(section.tipo || 'regla'))}</p><h1>${escapeHtml(displayLabel(section))}</h1></div><span class="citation">${escapeHtml(section.cita)} · pág. ${section.pagina}</span></header><p>${escapeHtml(section.texto || '')}</p><div class="phase-grid">${(
+  return `<section class="view study-view"><header class="view-header"><div><p class="eyebrow">${escapeHtml(displayTypeLabel(section.tipo || 'regla'))}</p><h1>${escapeHtml(displayLabel(section))}</h1></div><span class="citation">${escapeHtml(section.cita)} · pág. ${section.pagina}</span></header><p>${escapeHtml(section.texto || '')}</p><div class="phase-grid">${(
     section.pasos || []
   )
-    .filter((step) => isRenderable(step, 'estudio'))
+    .filter((step) => isRenderable(step, getMode()))
     .map(renderStudyStep)
     .join(
       '',
@@ -340,7 +406,10 @@ export function bindViewEvents(root, actions) {
     const selected = root.querySelector('.filter-button.active')?.dataset.stratTurn || 'all';
     filterStratagems(root, selected, event.target.value);
   });
+  const input = root.querySelector('#rules-search');
+  input?.addEventListener('input', () => renderSearchResults(root, input.value));
   root.querySelector('[data-search-form]')?.addEventListener('submit', (event) => {
+    input.blur();
     event.preventDefault();
     const query = new FormData(event.currentTarget).get('query');
     remember(String(query));
@@ -401,31 +470,29 @@ function filterStratagems(root, turnFilter, targetFilter) {
 }
 
 function renderSearchResults(root, query) {
-  const results = search(query, getMode());
+  const term = query.trim();
+  const results = search(term, getMode());
   const container = root.querySelector('[data-search-results]');
-  if (!results.length) {
-    container.innerHTML = `<p class="empty-state">Sin resultados para «${escapeHtml(query)}».</p>`;
+  root.querySelector('.search-history').hidden = Boolean(term);
+  if (!term) {
+    container.replaceChildren();
     return;
   }
-  const groups = results.reduce((acc, node) => {
-    const type = node.tipo || 'regla';
-    (acc[type] ||= []).push(node);
-    return acc;
-  }, {});
-  container.innerHTML = `<p class="search-count">${results.length} ${results.length === 1 ? 'resultado' : 'resultados'} para «${escapeHtml(query)}»</p>${Object.entries(
-    groups,
-  )
-    .map(
-      ([type, nodes]) =>
-        `<section><h2>${escapeHtml(displayTypeLabel(type, true))}</h2>${nodes
-          .slice(0, 20)
-          .map(
-            (node) =>
-              `<button class="search-result" type="button" data-ref="${escapeAttr(node.id)}"><span class="search-result-type">${escapeHtml(node.cita || 'Sin cita')}</span><strong>${escapeHtml(displayLabel(node))}</strong><div class="search-result-text">${escapeHtml((node.texto || node.definicion || node.efecto || node.nota || '').slice(0, 180))}</div></button>`,
-          )
-          .join('')}</section>`,
-    )
-    .join('')}`;
+  const count = results.length
+    ? `${results.length} ${results.length === 1 ? 'resultado' : 'resultados'}`
+    : 'Sin resultados';
+  container.innerHTML = `
+    <p class="search-count" role="status">${count} para «${escapeHtml(term)}»</p>
+    <div>${results
+      .map((node) => {
+        const text = node.texto || node.definicion || node.efecto || node.nota || '';
+        return `<button class="search-result" type="button" data-ref="${escapeAttr(node.id)}">
+        <span class="search-result-type">${escapeHtml(displayTypeLabel(node.tipo))} · ${escapeHtml(node.cita)}</span>
+        <strong>${escapeHtml(displayLabel(node))}</strong>
+        ${text ? `<span class="search-result-text">${escapeHtml(text)}</span>` : ''}
+      </button>`;
+      })
+      .join('')}</div>`;
 }
 
 function escapeHtml(value) {
