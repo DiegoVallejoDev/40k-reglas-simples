@@ -1,5 +1,5 @@
 // Service Worker for Offline Support
-const CACHE_NAME = '40k-tactics-v17-codex';
+const CACHE_NAME = '40k-tactics-v18-phases';
 const ASSETS = [
   './',
   './index.html',
@@ -37,6 +37,10 @@ const ASSETS = [
   './fonts/barlow.woff2',
   './fonts/cinzel.woff2',
   './images/mando.webp',
+  './images/movimiento.webp',
+  './images/disparo.webp',
+  './images/carga.webp',
+  './images/combate.webp',
   './images/warhammer-logo.png',
   './svg/mando.svg',
   './svg/movimiento.svg',

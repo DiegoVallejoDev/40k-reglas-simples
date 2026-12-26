@@ -205,13 +205,16 @@ small {
   min-height: 3.9rem;
 }
 .brand {
+  min-width: 0;
+  padding-right: 0.35rem;
   margin-right: auto;
   display: grid;
   align-items: center;
   min-height: 44px;
 }
 .brand img {
-  width: clamp(5.7rem, 30vw, 10.4rem);
+  width: clamp(5rem, 29vw, 10.4rem);
+  max-width: 100%;
   height: auto;
 }
 .mode-switch,
@@ -246,6 +249,7 @@ small {
   color: #f4d799;
 }
 .icon-button {
+  flex: none;
   width: 44px;
   height: 44px;
   display: grid;
@@ -416,13 +420,30 @@ small {
   margin-top: -1.4rem;
   gap: 1.25rem;
 }
+[data-current-phase='movimiento'] {
+  --art: url('../images/movimiento.webp');
+}
+[data-current-phase='disparo'] {
+  --art: url('../images/disparo.webp');
+}
+[data-current-phase='carga'] {
+  --art: url('../images/carga.webp');
+}
+[data-current-phase='combate'] {
+  --art: url('../images/combate.webp');
+}
+[data-current-phase='combate'] h1,
+[data-current-phase='disparo'] h1 {
+  font-size: clamp(1.95rem, 0.95rem + 5.2vw, 4rem);
+}
 .phase-header {
+  --fade: 24%;
   position: relative;
   margin-inline: calc(-1 * var(--edge));
   background:
-    linear-gradient(90deg, #100f10 0%, #100f10e8 22%, #100f1085 49%, transparent 69%),
+    linear-gradient(90deg, #100f10 var(--fade), #100f10a8 50%, transparent 69%),
     linear-gradient(0deg, #0d0e1055, transparent 45%),
-    url('../images/mando.webp') right 32% / 77% auto no-repeat,
+    var(--art, url('../images/mando.webp')) right 32% / 77% auto no-repeat,
     #121113;
   padding: clamp(1rem, 4vw, 2rem) var(--edge) 0.6rem;
   display: flex;
@@ -472,11 +493,14 @@ small {
     margin: 0;
     border: 1px solid var(--brass);
     border-radius: 5px;
+    --fade: 32%;
+    min-height: clamp(10rem, 22dvh, 13.5rem);
+    padding-block: 1rem;
     padding-left: 2.2rem;
     background-position:
       center,
       center,
-      right 31%;
+      right 27%;
     background-size:
       auto,
       auto,
@@ -939,7 +963,7 @@ summary {
     gap: clamp(1.4rem, 3vw, 2.5rem);
   }
   .phase-view {
-    gap: 1.8rem;
+    gap: 1.4rem;
   }
   .step-body {
     font-size: 1rem;
@@ -947,7 +971,7 @@ summary {
   }
   .step-toggle,
   .formula-main {
-    min-height: 3.6rem;
+    min-height: 3.3rem;
   }
 }
 
