@@ -157,14 +157,14 @@ function render(options = { focus: true }) {
 
 function handleAction(action, button) {
   const state = getState();
+  if (action === 'toggle-step') {
+    const panel = document.getElementById(button.getAttribute('aria-controls'));
+    panel.hidden = !panel.hidden;
+    button.setAttribute('aria-expanded', String(!panel.hidden));
+    return;
+  }
   if (action === 'select-step') {
-    if (state.paso === button.dataset.step) {
-      const panel = document.getElementById(button.getAttribute('aria-controls'));
-      panel.hidden = !panel.hidden;
-      button.setAttribute('aria-expanded', String(!panel.hidden));
-    } else {
-      selectStep(state.fase, button.dataset.step);
-    }
+    selectStep(state.fase, button.dataset.step);
     return;
   }
   if (action === 'advance-step') {

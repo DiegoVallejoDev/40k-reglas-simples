@@ -167,11 +167,12 @@ function renderStep(step, index, activeIndex) {
   const title = displayLabel(step).replace(/de la fase de .+$/, 'de la fase');
   return `
     <li class="step-item ${active ? 'active' : ''}">
-      <button class="step-toggle" type="button" data-action="select-step" data-step="${step.id}" aria-expanded="${active}" aria-controls="step-${index}">
+      <button class="step-toggle" type="button" data-action="toggle-step" ${active ? 'aria-current="step"' : ''} data-step="${step.id}" aria-expanded="${active}" aria-controls="step-${index}">
         <span class="step-index">${index + 1}</span>${escapeHtml(title)}${icon('next')}
       </button>
       <div class="step-body" id="step-${index}" ${active ? '' : 'hidden'}>
         <p>${escapeHtml(step.texto)}</p>
+        ${!active ? `<button class="rule-link" data-action="select-step" data-step="${step.id}">Ir a este paso ${icon('arrow')}</button>` : ''}
         ${step.options.length ? `<div class="ability-list">${step.options.map((item) => `<button class="chip" data-ref="${item.id}">${escapeHtml(displayLabel(item))}</button>`).join('')}</div>` : ''}
         ${getMode() === 'estudio' ? `<a class="rule-link" href="#/regla/${step.id}">${icon('book')} Regla ${step.cita} · pág. ${step.pagina}</a>` : ''}
       </div>
