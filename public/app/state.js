@@ -3,6 +3,7 @@ const MODE_KEY = '40k-11e-mode';
 const MARKER_KEY = '40k-11e-marker-expanded';
 const LAST_PHASE_KEY = '40k-11e-last-phase';
 const MAX_UNDO_EVENTS = 20;
+export const VALOR_INSENSATO = 'strat:valor-insensato';
 
 const DEFAULT_STATE = {
   ronda: 1,
@@ -25,10 +26,15 @@ function clone(value) {
 
 function loadState() {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
     return {
       ...clone(DEFAULT_STATE),
       ...stored,
+      // Older saves nested a full undo history in every snapshot.
+      eventos: (stored.eventos || []).map((event) => {
+        const { eventos, ...before } = event.before;
+        return { ...event, before };
+      }),
       pm: { ...DEFAULT_STATE.pm, ...stored.pm },
       pv: { ...DEFAULT_STATE.pv, ...stored.pv },
     };
@@ -43,9 +49,10 @@ function persist() {
 }
 
 function commit(type, payload, mutate) {
-  const before = clone(state);
+  const { eventos, ...current } = state;
+  const before = clone(current);
   mutate();
-  state.eventos.push({ type, payload, before, at: new Date().toISOString() });
+  eventos.push({ type, payload, before, at: new Date().toISOString() });
   if (state.eventos.length > MAX_UNDO_EVENTS) state.eventos.shift();
   persist();
 }
@@ -72,6 +79,13 @@ export function setTurno(turno) {
   commit('cambiar_turno', { turno }, () => {
     if (state.turno === 'turno_rival' && turno === 'tu_turno') state.ronda += 1;
     state.turno = turno;
+    // Valor insensato lasts the battle (15.04), but its target lock lasts one phase.
+    state.usos = state.usos
+      .filter((use) => use.stratagemId === VALOR_INSENSATO)
+      .map((use) => ({ ...use, target: null }));
+    state.fase = 'mando';
+    state.paso = '08.01';
+    localStorage.setItem(LAST_PHASE_KEY, state.fase);
   });
 }
 
@@ -104,7 +118,7 @@ export function changeVp(jugador = 'tu', amount = 1) {
 
 export function spendPm(amount, stratagemId, phase, target, stratagemName) {
   const jugador = 'tu';
-  if (state.pm.tu < amount) return false;
+  if (state.pm.tu < amount || wasStratagemUsed(stratagemId, phase)) return false;
   commit('gastar_pm', { amount, stratagemId, phase, target, jugador, stratagemName }, () => {
     state.pm.tu -= amount;
     state.usos.push({ stratagemId, phase, target, jugador, at: Date.now() });
@@ -134,13 +148,22 @@ export function addUnit(unit) {
 export function undo() {
   const event = state.eventos.pop();
   if (!event) return false;
-  state = clone(event.before);
+  const { eventos, fase, paso } = state;
+  state = { ...event.before, eventos };
+  if (event.type !== 'cambiar_turno') {
+    state.fase = fase;
+    state.paso = paso;
+  }
+  localStorage.setItem(LAST_PHASE_KEY, state.fase);
   persist();
   return true;
 }
 
 export function wasStratagemUsed(stratagemId, phase) {
-  return state.usos.some((use) => use.stratagemId === stratagemId && use.phase === phase);
+  return state.usos.some(
+    (use) =>
+      use.stratagemId === stratagemId && (stratagemId === VALOR_INSENSATO || use.phase === phase),
+  );
 }
 
 export function targetWasUsed(target, phase) {
@@ -163,8 +186,9 @@ export function getUndoLabel() {
     const name = event.payload.stratagemName || event.payload.stratagemId || 'estratagema';
     return `Deshacer gasto de ${formatCount(event.payload.amount, 'PM', 'PM')} · ${name}`;
   }
+  if (event.type === 'cambiar_turno') return 'Deshacer fin de turno';
   if (event.type === 'añadir_pm')
-    return `Deshacer añadido de ${formatCount(event.payload.amount, 'PM', 'PM')}`;
+    return event.payload.amount > 0 ? 'Deshacer +1 PM' : 'Deshacer −1 PM';
   if (event.type === 'cambiar_pv') {
     const action = event.payload.amount > 0 ? 'añadido' : 'retirada';
     return `Deshacer ${action} de ${formatCount(Math.abs(event.payload.amount), 'PV', 'PV')}`;
@@ -174,5 +198,6 @@ export function getUndoLabel() {
 
 export function reset() {
   state = clone(DEFAULT_STATE);
+  localStorage.setItem(LAST_PHASE_KEY, state.fase);
   persist();
 }

@@ -1,5 +1,5 @@
 // Service Worker for Offline Support
-const CACHE_NAME = '40k-tactics-v15-modern-ux';
+const CACHE_NAME = '40k-tactics-v20-marine';
 const ASSETS = [
   './',
   './index.html',
@@ -34,6 +34,15 @@ const ASSETS = [
   './patrulla/patrulla_tiranidos_asalto.md',
   './patrulla/patrulla_tiranidos_enajmbre.md',
   './images/icon.jpg',
+  './fonts/barlow.woff2',
+  './fonts/cinzel.woff2',
+  './images/marine.webp',
+  './images/warhammer-logo.png',
+  './svg/mando.svg',
+  './svg/movimiento.svg',
+  './svg/disparo.svg',
+  './svg/carga.svg',
+  './svg/combate.svg',
 ];
 
 // Install Event: Cache files

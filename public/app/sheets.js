@@ -1,5 +1,6 @@
 import { displayLabel, getNode, isRenderable } from './data.js';
 import { getMode } from './state.js';
+import { renderTableBody } from './views.js';
 import { navigate } from './router.js';
 
 let stack = [];
@@ -95,7 +96,7 @@ function handleKeydown(event) {
 }
 
 function nodeCopy(node) {
-  return node.texto || node.definicion || node.efecto || node.nota || node.cuando || '';
+  return node.texto || node.definicion || '';
 }
 
 function render() {
@@ -110,7 +111,7 @@ function render() {
   root.innerHTML = `
     <div class="sheet-backdrop" role="presentation">
       <div class="sheet-stack" data-level="${stack.length}" role="dialog" aria-modal="true" aria-label="Detalle de regla">
-        ${stack.map((node, index) => renderSheet(node, index)).join('')}
+        ${renderSheet(stack.at(-1), stack.length - 1)}
       </div>
     </div>
   `;
@@ -140,8 +141,9 @@ function renderSheet(node, index) {
         ${node.blanco ? `<dl class="stratagem-copy"><dt>Blanco</dt><dd>${escapeHtml(node.blanco)}</dd></dl>` : ''}
         ${node.efecto ? `<dl class="stratagem-copy"><dt>Efecto</dt><dd>${escapeHtml(node.efecto)}</dd></dl>` : ''}
         ${node.restricciones ? `<dl class="stratagem-copy"><dt>Restricciones</dt><dd>${escapeHtml(node.restricciones)}</dd></dl>` : ''}
+        ${node.tipo === 'tabla' ? renderTableBody(node) : ''}
         ${nodeCopy(node) ? `<p>${escapeHtml(nodeCopy(node))}</p>` : ''}
-        ${isRule ? `<button class="sheet-full-link" type="button" data-open-full="${escapeAttr(node.id)}">Leer sección completa</button>` : ''}
+        ${isRule ? `<button class="sheet-full-link" type="button" data-open-full="${escapeAttr(node.tipo === 'paso' ? node.id.split('.')[0] : node.id)}">Leer sección completa</button>` : ''}
         ${
           refs.length
             ? `<div class="sheet-refs"><strong>Ver también:</strong>${refs

@@ -1,4 +1,11 @@
-import { loadData, getData, getPhaseRule } from './data.js';
+import {
+  loadData,
+  getData,
+  phaseSequence,
+  activePhaseStep,
+  PHASE_ORDER,
+  PHASE_LABELS,
+} from './data.js';
 import { navigate, onRouteChange, parseRoute } from './router.js';
 import {
   addPm,
@@ -16,17 +23,8 @@ import {
   reset,
 } from './state.js';
 import { buildSearchIndex } from './search.js';
-import { bindViewEvents, renderRoute } from './views.js';
+import { bindViewEvents, readFilters, renderRoute } from './views.js';
 import { closeSheets, initSheets } from './sheets.js';
-
-const PHASE_ORDER = ['mando', 'movimiento', 'disparo', 'carga', 'combate'];
-const PHASE_NAMES = {
-  mando: 'Mando',
-  movimiento: 'Movimiento',
-  disparo: 'Disparo',
-  carga: 'Carga',
-  combate: 'Combate',
-};
 
 const viewRoot = document.getElementById('view-root');
 const liveRegion = document.getElementById('live-region');
@@ -52,7 +50,6 @@ async function init() {
       syncPhaseFromRoute(initialRoute.params[0] || 'mando');
     }
     subscribe(() => {
-      updateHeader();
       if (loaded) render({ focus: false });
     });
     loaded = true;
@@ -64,12 +61,13 @@ async function init() {
 }
 
 function setupGlobalEvents() {
-  document.getElementById('mode-toggle').addEventListener('click', () => {
-    const next = getMode() === 'mesa' ? 'estudio' : 'mesa';
-    setMode(next);
-    applyMode();
-    announce(next === 'mesa' ? 'Modo Mesa activado' : 'Modo Estudio activado');
-    render();
+  document.querySelectorAll('[data-mode]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const next = button.dataset.mode;
+      if (next === getMode()) return;
+      setMode(next);
+      announce(next === 'mesa' ? 'Modo Mesa activado' : 'Modo Estudio activado');
+    });
   });
   const menuButton = document.getElementById('menu-button');
   const secondaryNav = document.getElementById('secondary-nav');
@@ -97,9 +95,12 @@ function setupGlobalEvents() {
     secondaryNav.hidden = true;
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !secondaryNav.hidden) closeMenu();
+    if (event.key === 'Escape' && !secondaryNav.hidden) {
+      closeMenu();
+      menuButton.focus();
+    }
     if (event.target.matches('input, textarea, select')) return;
-    const phases = ['mando', 'movimiento', 'disparo', 'carga', 'combate'];
+    if (resetDialog.open || document.getElementById('app').inert) return;
     if (
       !event.ctrlKey &&
       !event.altKey &&
@@ -108,8 +109,12 @@ function setupGlobalEvents() {
       event.key >= '1' &&
       event.key <= '5'
     ) {
-      navigate(`fase/${phases[Number(event.key) - 1]}`);
+      navigate(`fase/${PHASE_ORDER[Number(event.key) - 1]}`);
     }
+  });
+  document.querySelector('.phase-bar').addEventListener('click', (event) => {
+    const link = event.target.closest('a');
+    if (link && link.hash === location.hash) window.scrollTo(0, 0);
   });
   resetDialog.addEventListener('close', () => {
     if (resetDialog.returnValue === 'confirm') {
@@ -137,6 +142,7 @@ function setupGlobalEvents() {
     });
   }
   onRouteChange((route) => {
+    closeMenu();
     currentRoute = route;
     closeSheets();
     if (route.name === 'fase') {
@@ -151,13 +157,16 @@ function render(options = { focus: true }) {
   const focused = options.focus ? null : getFocusDescriptor();
   currentRoute ||= parseRoute();
   applyMode();
+  const filters = options.focus ? undefined : readFilters(viewRoot);
   viewRoot.innerHTML = renderRoute(currentRoute);
-  bindViewEvents(viewRoot, handleAction);
+  bindViewEvents(viewRoot, handleAction, filters);
   updateActivePhase(currentRoute);
   updateHeader();
   if (options.focus) {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    document.getElementById('main-content').focus({ preventScroll: true });
+    const focusTarget =
+      document.getElementById('rules-search') || document.getElementById('main-content');
+    focusTarget.focus({ preventScroll: true });
   } else {
     restoreFocus(focused);
   }
@@ -165,46 +174,37 @@ function render(options = { focus: true }) {
 
 function handleAction(action, button) {
   const state = getState();
-  if (action === 'open-stratagems') {
-    navigate(`estratagemas/${button.dataset.phase}`);
+  if (action === 'toggle-step') {
+    const panel = document.getElementById(button.getAttribute('aria-controls'));
+    panel.hidden = !panel.hidden;
+    button.setAttribute('aria-expanded', String(!panel.hidden));
     return;
   }
   if (action === 'select-step') {
-    const phase = currentRoute?.params[0] || state.fase || 'mando';
-    setPhase(phase, button.dataset.step);
-    announce('Paso activo actualizado');
+    selectStep(state.fase, button.dataset.step);
     return;
   }
   if (action === 'advance-step') {
     const phase = button.dataset.phase || currentRoute?.params[0] || state.fase || 'mando';
-    const steps = getPhaseRule(phase)?.pasos || [];
+    const steps = phaseSequence(phase, getMode());
     const currentIndex = steps.findIndex((step) => step.id === state.paso);
-    const activeIndex = currentIndex < 0 ? 0 : currentIndex;
-    const nextStep = steps[Math.min(activeIndex + 1, steps.length - 1)] || steps[0];
-    if (activeIndex >= steps.length - 1) {
+    const nextStep = steps[currentIndex + 1];
+    if (!nextStep) {
       if (phase === 'combate') {
         navigate('dashboard');
         announce('Fase completada. Marcador abierto para terminar el turno.');
       } else {
         const nextPhase = PHASE_ORDER[PHASE_ORDER.indexOf(phase) + 1] || 'mando';
         navigate(`fase/${nextPhase}`);
-        announce(`Fase completada. Fase activa: ${PHASE_NAMES[nextPhase]}.`);
+        announce(`Fase completada. Fase activa: ${PHASE_LABELS[nextPhase]}.`);
       }
       return;
     }
-    if (nextStep) {
-      setPhase(phase, nextStep.id);
-      announce(
-        nextStep.id === state.paso
-          ? 'Ya estás en el último paso de la fase'
-          : `Paso activo: ${nextStep.titulo || nextStep.nombre}`,
-      );
-    }
+    selectStep(phase, nextStep.id);
     return;
   }
   if (action === 'end-turn') {
     setTurno(state.turno === 'tu_turno' ? 'turno_rival' : 'tu_turno');
-    setPhase('mando', '08.01');
     announce('Turno actualizado');
     return;
   }
@@ -247,7 +247,7 @@ function handleAction(action, button) {
     );
     const phase = currentRoute?.params[0] || 'mando';
     const selectedTarget = document.querySelector('[data-strat-target]')?.value.trim();
-    const target = selectedTarget || stratagem.blanco;
+    const target = selectedTarget || null;
     if (selectedTarget && targetWasUsed(selectedTarget, phase)) {
       announce('Esa unidad ya fue blanco de otra estratagema en esta fase.');
       return;
@@ -260,18 +260,18 @@ function handleAction(action, button) {
   }
 }
 
-function phaseRuleId(phase) {
-  return (
-    { mando: '08', movimiento: '09', disparo: '10', carga: '11', combate: '12' }[phase] || '08'
-  );
+function selectStep(phase, stepId) {
+  setPhase(phase, stepId);
+  const active = viewRoot.querySelector('.step-item.active');
+  active.querySelector('button').focus({ preventScroll: true });
+  active.scrollIntoView({ block: 'nearest' });
 }
 
 function syncPhaseFromRoute(phase) {
   const state = getState();
-  const ruleId = phaseRuleId(phase);
-  if (state.fase !== phase || !state.paso?.startsWith(`${ruleId}.`)) {
-    setPhase(phase, `${ruleId}.01`);
-  }
+  const steps = phaseSequence(phase, getMode());
+  const step = activePhaseStep(steps, state.paso);
+  if (state.fase !== phase || state.paso !== step.id) setPhase(phase, step.id);
 }
 
 function getFocusDescriptor() {
@@ -315,8 +315,9 @@ function updateActivePhase(route) {
 
 function updateHeader() {
   const state = getState();
-  document.getElementById('round-status').textContent = `R${state.ronda}`;
-  document.getElementById('turn-status').textContent = state.turno === 'tu_turno' ? 'TÚ' : 'RIVAL';
+  document.getElementById('round-status').textContent = state.ronda;
+  document.getElementById('turn-status').textContent =
+    state.turno === 'tu_turno' ? 'Tu turno' : 'Turno rival';
   document
     .querySelector('.game-status')
     ?.setAttribute(
@@ -324,12 +325,10 @@ function updateHeader() {
       `Abrir marcador: ronda ${state.ronda}, ${state.turno === 'tu_turno' ? 'tu turno' : 'turno rival'}, ${state.pm.tu} puntos de mando y ${state.pv.tu} puntos de victoria contra ${state.pv.rival} del rival`,
     );
   document.getElementById('cp-status').textContent = state.pm.tu;
-  document.getElementById('vp-status').textContent = `${state.pv.tu}/${state.pv.rival}`;
-  const mode = getMode();
-  const toggle = document.getElementById('mode-toggle');
-  toggle.setAttribute('aria-pressed', String(mode === 'estudio'));
-  toggle.querySelector('.mode-toggle-label').textContent = mode === 'estudio' ? 'ESTUDIO' : 'MESA';
-  toggle.querySelector('.mode-toggle-icon').textContent = mode === 'estudio' ? '☀' : '☾';
+  document.getElementById('vp-status').textContent = `${state.pv.tu} / ${state.pv.rival}`;
+  document.querySelectorAll('[data-mode]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.mode === getMode()));
+  });
 }
 
 function applyMode() {
